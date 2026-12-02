@@ -7,13 +7,13 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![OMOP CDM](https://img.shields.io/badge/OMOP-CDM%20v5.4-5C4EE5)
 ![Rules](https://img.shields.io/badge/rules-85-orange)
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)
 ![Tests](https://github.com/fastomop/fastSSV/actions/workflows/tests.yml/badge.svg)
 
 **OMOP SQL that runs without errors can still be analytically wrong.**
 
-A query that silently drops 30% of patients because it misses concept descendants, filters on a deprecated concept, or applies a temporal constraint outside a patient's observation window will execute cleanly, return plausible numbers, and produce a flawed study. FastSSV catches these violations before they reach results — 92 rules, no database connection, deterministic.
+A query that silently drops 30% of patients because it misses concept descendants, filters on a deprecated concept, or applies a temporal constraint outside a patient's observation window will execute cleanly, return plausible numbers, and produce a flawed study. FastSSV catches these violations before they reach results — 85 rules, no database connection, deterministic.
 
 📖 **Full documentation: <https://fastomop.github.io/fastssv/>**
 
@@ -138,7 +138,18 @@ For contributing, see [CONTRIBUTING.md](CONTRIBUTING.md) (PR policy and the AI-a
 
 ## Stability
 
-Pre-1.0 (`0.x.y`). The Python API (`validate_sql_structured`, `validate_sql`, `RuleViolation`, `Severity`, the registry helpers) and the `rule_id` format `<category>.<rule_name>` are stable. The exact rule set, violation wording, and individual severities may change between minor versions as rules are calibrated against real OHDSI corpora. Pin to a minor version (`fastssv>=0.3,<0.4`) and review [CHANGELOG.md](CHANGELOG.md) before upgrading.
+Pre-1.0 (`0.x.y`). The Python API (`validate_sql_structured`, `validate_sql`, `RuleViolation`, `Severity`, the registry helpers) and the `rule_id` format `<category>.<rule_name>` are stable. The exact rule set, violation wording, and individual severities may change between minor versions as rules are calibrated against real OHDSI corpora. Pin to a minor version (`fastssv>=0.4,<0.5`) and review [CHANGELOG.md](CHANGELOG.md) before upgrading.
+
+## Paper and study versions
+
+FastSSV is described and evaluated in *FastSSV: Deterministic Semantic Validation of Agent-Generated OMOP SQL* (manuscript under review). Two tags of this repository are the versions studied there:
+
+| Tag | Rules | Role in the paper |
+| --- | --- | --- |
+| [`study1`](https://github.com/fastomop/fastSSV/tree/study1) | 157 | the version evaluated in both studies |
+| [`study-r4`](https://github.com/fastomop/fastSSV/tree/study-r4) | 85 | the source-audited revision, re-run on both studies |
+
+Release 0.4.0 is the revised 85-rule set plus later fixes. The study kit (corpora, protocols, labelled adjudication sheets, annotation tools, the Study 2 harness and the analysis code) is at <https://github.com/fastomop/fastssv-study-kit>. To cite the software, see [CITATION.cff](CITATION.cff).
 
 ## License
 

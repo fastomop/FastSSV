@@ -242,7 +242,7 @@ Liveness probe. Always `200 OK` unless the process cannot service requests.
 ```json
 {
   "status": "ok",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "rules_loaded": 85
 }
 ```
