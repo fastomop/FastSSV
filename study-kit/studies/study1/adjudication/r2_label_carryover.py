@@ -25,43 +25,48 @@ from compare_revision import current_id  # noqa: E402
 def frozen_agent() -> dict[tuple[str, str], tuple[str, str]]:
     members = json.loads((HERE / "raw" / "agent_error_members.json").read_text())
     out = {}
-    for row in csv.DictReader(open(HERE / "agent_error_census.csv")):
-        for entry in members.get(row["item_id"], [row["entry_id"]]):
-            out[(current_id(row["rule_id"]), str(entry))] = (row["item_id"], (row["label"] or "unlabelled").strip())
+    with open(HERE / "agent_error_census.csv") as fh:
+        for row in csv.DictReader(fh):
+            for entry in members.get(row["item_id"], [row["entry_id"]]):
+                out[(current_id(row["rule_id"]), str(entry))] = (row["item_id"], (row["label"] or "unlabelled").strip())
     return out
 
 
 def frozen_expert() -> dict[tuple[str, str], tuple[str, str]]:
-    patterns = {r["pattern_id"]: r for r in csv.DictReader(open(HERE / "expert_error_census.csv"))}
+    with open(HERE / "expert_error_census.csv") as fh:
+        patterns = {r["pattern_id"]: r for r in csv.DictReader(fh)}
     out = {}
-    for line in open(HERE / "raw" / "expert_error_instances.jsonl"):
-        i = json.loads(line)
-        pat = patterns.get(i["pattern_id"])
-        if pat is not None:
-            unit = (current_id(i["pattern_rule"]), template_key(i["sql"]))
-            out[unit] = (pat["pattern_id"], (pat["label"] or "unlabelled").strip())
+    with open(HERE / "raw" / "expert_error_instances.jsonl") as fh:
+        for line in fh:
+            i = json.loads(line)
+            pat = patterns.get(i["pattern_id"])
+            if pat is not None:
+                unit = (current_id(i["pattern_rule"]), template_key(i["sql"]))
+                out[unit] = (pat["pattern_id"], (pat["label"] or "unlabelled").strip())
     return out
 
 
 def r2_agent(root: Path) -> dict[tuple[str, str], str]:
     found = {}
-    for line in open(root / "E1_headline_ai_corpus" / "raw" / "entries.jsonl"):
-        d = json.loads(line)
-        for v in d["violations"]:
-            if v.get("severity") == "error" and not is_syntactic(v["rule_id"]):
-                found.setdefault((current_id(v["rule_id"]), str(d["id"])), v.get("message", ""))
+    with open(root / "E1_headline_ai_corpus" / "raw" / "entries.jsonl") as fh:
+        for line in fh:
+            d = json.loads(line)
+            for v in d["violations"]:
+                if v.get("severity") == "error" and not is_syntactic(v["rule_id"]):
+                    found.setdefault((current_id(v["rule_id"]), str(d["id"])), v.get("message", ""))
     return found
 
 
 def r2_expert(root: Path) -> dict[tuple[str, str], tuple[str, str, str]]:
     found = {}
     for path in sorted((root / "E2_expert_specificity" / "raw").glob("*.json")):
-        for s in json.load(open(path))["results"]:
-            for v in s.get("errors") or []:
-                if is_syntactic(v["rule_id"]) or scope_table(v) is not None:
-                    continue
-                unit = (current_id(v["rule_id"]), template_key(s["query"]))
-                found.setdefault(unit, (path.stem, v.get("issue", ""), s["query"]))
+        with open(path) as fh:
+            for s in json.load(fh)["results"]:
+                for v in s.get("errors") or []:
+                    if is_syntactic(v["rule_id"]) or scope_table(v) is not None:
+                        continue
+                    unit = (current_id(v["rule_id"]), template_key(s["query"]))
+                    found.setdefault(unit, (path.stem, v.get("issue", ""), s["query"]))
     return found
 
 

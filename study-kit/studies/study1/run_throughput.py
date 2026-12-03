@@ -41,7 +41,8 @@ def time_pass(statements: list[str]) -> tuple[float, int]:
         try:
             fastssv.validate_sql_structured(sql, dialect="auto")
             ok += 1
-        except Exception:  # noqa: BLE001 - a statement the validator rejects still consumed time
+        except Exception:  # noqa: BLE001
+            # a statement the validator rejects still consumed time, so it stays in the measurement
             pass
     return time.perf_counter() - t0, ok
 

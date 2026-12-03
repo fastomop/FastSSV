@@ -55,7 +55,8 @@ def main() -> None:
     print("## Seeded defects (E3) — the silent-defect oracle\n")
     print("Miss rate = 1 - recall on templates where the mutator applied. Ground truth exact by construction.\n")
     print("| Injected defect | Character | Templates | Miss rate | 95% CI |\n|---|---|---|---|---|")
-    rows = list(csv.DictReader(open(E3)))
+    with open(E3) as fh:
+        rows = list(csv.DictReader(fh))
     for r in sorted(rows, key=lambda r: -float(r["recall"])):
         n, rec = int(r["eligible_templates"]), float(r["recall"])
         char = SILENT.get(r["mutator"], "?")
@@ -76,7 +77,8 @@ def main() -> None:
         )
 
     print("\n## Execution oracle (agent corpus) — the binding-defect class\n")
-    er = list(csv.DictReader(open(EXEC)))
+    with open(EXEC) as fh:
+        er = list(csv.DictReader(fh))
     defect = [r for r in er if r["bucket"].startswith("defect_")]
     miss = [r for r in defect if r["flagged_error"] == "0"]
     lo, hi = clopper_pearson(len(miss), len(defect))

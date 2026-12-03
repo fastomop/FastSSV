@@ -63,7 +63,7 @@ def main() -> int:
             t = template_key(r.get("query", ""))
             flag = semantic_nonscope((r.get("errors") or []) + (r.get("warnings") or []))
             by_template[t] = max(by_template.get(t, 0), int(flag))
-        for t, y in by_template.items():
+        for y in by_template.values():
             rows.append({"outcome": y, "corpus": "expert", "stratum": rec["stratum"], "cluster": rec["package"]})
 
     # agent corpus: unit = entry, singleton clusters

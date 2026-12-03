@@ -112,19 +112,21 @@ def clopper_pearson(k: int, n: int) -> tuple[float, float]:
 
 def expert_units(sheet: str, instances: str) -> tuple[dict[str, list[tuple[str, str]]], dict[str, dict]]:
     """(rule, template) pairs grouped by label, plus the pattern rows keyed by id."""
-    patterns = {r["pattern_id"]: r for r in csv.DictReader(open(HERE / sheet))}
+    with open(HERE / sheet) as fh:
+        patterns = {r["pattern_id"]: r for r in csv.DictReader(fh)}
     by_label: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
     seen: set[tuple[str, str]] = set()
-    for line in open(HERE / "raw" / instances):
-        i = json.loads(line)
-        pat = patterns.get(i["pattern_id"])
-        if pat is None:
-            continue
-        unit = (i["pattern_rule"], template_key(i["sql"]))
-        if unit in seen:
-            continue
-        seen.add(unit)
-        by_label[(pat["label"] or "unlabelled").strip().lower()].append(unit)
+    with open(HERE / "raw" / instances) as fh:
+        for line in fh:
+            i = json.loads(line)
+            pat = patterns.get(i["pattern_id"])
+            if pat is None:
+                continue
+            unit = (i["pattern_rule"], template_key(i["sql"]))
+            if unit in seen:
+                continue
+            seen.add(unit)
+            by_label[(pat["label"] or "unlabelled").strip().lower()].append(unit)
     return by_label, patterns
 
 
@@ -167,7 +169,8 @@ def main() -> None:
 
     # ---- error tier, agent corpus (unit = finding) ------------------------------------------------
     members = json.loads((HERE / "raw" / "agent_error_members.json").read_text())
-    agent = list(csv.DictReader(open(HERE / "agent_error_census.csv")))
+    with open(HERE / "agent_error_census.csv") as fh:
+        agent = list(csv.DictReader(fh))
     counts: collections.Counter = collections.Counter()
     per_rule_agent: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
     for r in agent:
@@ -189,7 +192,8 @@ def main() -> None:
 
     # ---- warning tier, reported separately and never as precision ---------------------------------
     # Unit is the pattern (protocol §Analysis), not the (rule, template) pair used on the error tier.
-    warn = list(csv.DictReader(open(HERE / "expert_warning_census.csv")))
+    with open(HERE / "expert_warning_census.csv") as fh:
+        warn = list(csv.DictReader(fh))
     wcount: collections.Counter = collections.Counter()
     winst: collections.Counter = collections.Counter()
     per_rule_warn: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
@@ -252,7 +256,8 @@ def main() -> None:
     # ---- warning tier, agent corpus (Amendment A7) --------------------------------------------------
     aw_sheet = HERE / "agent_warning_census.csv"
     if aw_sheet.exists():
-        aw = list(csv.DictReader(open(aw_sheet)))
+        with open(aw_sheet) as fh:
+            aw = list(csv.DictReader(fh))
         awc: collections.Counter = collections.Counter()
         awf: collections.Counter = collections.Counter()
         per_rule_aw: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
@@ -312,14 +317,13 @@ def main() -> None:
         wm = json.loads(wm_file.read_text())
         em = json.loads((HERE / "raw" / "agent_error_members.json").read_text())
         settled = warning_resolutions("agent_warnings")
-        wl = {
-            r["item_id"]: (settled.get(r["item_id"], {}).get("resolved_label") or r["label"] or "").strip().lower()
-            for r in csv.DictReader(open(aw_sheet))
-        }
-        el = {
-            r["item_id"]: (r["label"] or "").strip().lower()
-            for r in csv.DictReader(open(HERE / "agent_error_census.csv"))
-        }
+        with open(aw_sheet) as fh:
+            wl = {
+                r["item_id"]: (settled.get(r["item_id"], {}).get("resolved_label") or r["label"] or "").strip().lower()
+                for r in csv.DictReader(fh)
+            }
+        with open(HERE / "agent_error_census.csv") as fh:
+            el = {r["item_id"]: (r["label"] or "").strip().lower() for r in csv.DictReader(fh)}
         entries = int(json.loads((HERE / "census_meta.json").read_text()).get("entries", 0) or E1_ENTRIES)
         err_tp = {e for i, lab in el.items() if lab == "true_positive" for e in em.get(i, [])}
         warn_ok = {e for i, lab in wl.items() if lab in OK_LABELS for e in wm.get(i, [])}

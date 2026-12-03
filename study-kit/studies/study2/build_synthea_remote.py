@@ -102,7 +102,8 @@ def main() -> None:
         cur.execute(f"select count(*) from {sch}.person")
         print(f"{sch}: {cur.fetchone()[0]} persons", flush=True)
 
-    rl = json.load(open(RL))
+    with open(RL) as fh:
+        rl = json.load(fh)
     gold: dict[str, dict] = {}
     for r in rl:
         gold.setdefault(

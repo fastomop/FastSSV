@@ -111,7 +111,8 @@ def main() -> None:
     ap.add_argument("--resolved", metavar="RATER", help="code the consensus labels after this rater's resolution")
     args = ap.parse_args()
 
-    rows = [r for r in csv.DictReader(open(SCORED)) if r["decoy"] == "False"]
+    with open(SCORED) as fh:
+        rows = [r for r in csv.DictReader(fh) if r["decoy"] == "False"]
     label = {r["item_id"]: r["error_found"].strip().lower() for r in rows}
     notes: dict[str, str] = {}
     if args.resolved:

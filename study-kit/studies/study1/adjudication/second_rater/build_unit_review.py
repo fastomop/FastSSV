@@ -52,18 +52,19 @@ COLS = [
 def schema_split_items() -> list[dict]:
     """One item per (schema pattern, flagged table): P002a, P002b, ... with up to three examples from distinct templates."""
     groups: dict[tuple[str, str], dict] = {}
-    for line in open(SHEETS / "raw" / "expert_error_instances.jsonl"):
-        i = json.loads(line)
-        if i["pattern_rule"] != SCHEMA_RULE:
-            continue
-        table = re.search(r"in table '(\w+)'", i["message"]).group(1)
-        g = groups.setdefault((i["pattern_id"], table), {"examples": {}, "templates": set(), "n": 0, "pkgs": set()})
-        key = template_key(i["sql"])
-        g["n"] += 1
-        g["templates"].add(key)
-        g["pkgs"].add(i["package"])
-        if len(g["examples"]) < 3 and key not in g["examples"]:
-            g["examples"][key] = i
+    with open(SHEETS / "raw" / "expert_error_instances.jsonl") as fh:
+        for line in fh:
+            i = json.loads(line)
+            if i["pattern_rule"] != SCHEMA_RULE:
+                continue
+            table = re.search(r"in table '(\w+)'", i["message"]).group(1)
+            g = groups.setdefault((i["pattern_id"], table), {"examples": {}, "templates": set(), "n": 0, "pkgs": set()})
+            key = template_key(i["sql"])
+            g["n"] += 1
+            g["templates"].add(key)
+            g["pkgs"].add(i["package"])
+            if len(g["examples"]) < 3 and key not in g["examples"]:
+                g["examples"][key] = i
     rows = []
     for n, ((pid, table), g) in enumerate(sorted(groups.items())):
         ex = list(g["examples"].values())
@@ -85,19 +86,21 @@ def schema_split_items() -> list[dict]:
 
 
 def main() -> None:
-    patterns = {r["pattern_id"]: r for r in csv.DictReader(open(SHEETS / "expert_error_census.csv", newline=""))}
+    with open(SHEETS / "expert_error_census.csv", newline="") as fh:
+        patterns = {r["pattern_id"]: r for r in csv.DictReader(fh)}
     inspected = {
         pid: {template_key(r[f"example_sql_{k}"]) for k in (1, 2, 3) if r.get(f"example_sql_{k}", "").strip()}
         for pid, r in patterns.items()
     }
     units: dict[tuple[str, str], dict] = {}
-    for line in open(SHEETS / "raw" / "expert_error_instances.jsonl"):
-        i = json.loads(line)
-        if i["pattern_rule"] == SCHEMA_RULE:
-            continue
-        key = template_key(i["sql"])
-        if key not in inspected[i["pattern_id"]]:
-            units.setdefault((i["pattern_id"], key), i)  # first instance of the template stands for the unit
+    with open(SHEETS / "raw" / "expert_error_instances.jsonl") as fh:
+        for line in fh:
+            i = json.loads(line)
+            if i["pattern_rule"] == SCHEMA_RULE:
+                continue
+            key = template_key(i["sql"])
+            if key not in inspected[i["pattern_id"]]:
+                units.setdefault((i["pattern_id"], key), i)  # first instance of the template stands for the unit
 
     rows, mapping = schema_split_items(), {}
     for n, ((pid, key), i) in enumerate(sorted(units.items()), 1):

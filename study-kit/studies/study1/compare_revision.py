@@ -27,34 +27,36 @@ def current_id(rule_id: str) -> str:
 
 def e1_rules(root: Path) -> tuple[int, Counter, Counter]:
     n, by_rule, any_err = 0, Counter(), Counter()
-    for line in open(root / "E1_headline_ai_corpus" / "raw" / "entries.jsonl"):
-        d = json.loads(line)
-        n += 1
-        seen = set()
-        for v in d["violations"]:
-            if v.get("severity") == "error":
-                seen.add(current_id(v["rule_id"]))
-        for r in seen:
-            by_rule[r] += 1
-        if seen:
-            any_err["entries_with_error"] += 1
+    with open(root / "E1_headline_ai_corpus" / "raw" / "entries.jsonl") as fh:
+        for line in fh:
+            d = json.loads(line)
+            n += 1
+            seen = set()
+            for v in d["violations"]:
+                if v.get("severity") == "error":
+                    seen.add(current_id(v["rule_id"]))
+            for r in seen:
+                by_rule[r] += 1
+            if seen:
+                any_err["entries_with_error"] += 1
     return n, by_rule, any_err
 
 
 def e2_rules(root: Path) -> tuple[int, Counter, Counter]:
     seen_stmts, by_rule, any_err = set(), Counter(), Counter()
     for path in sorted((root / "E2_expert_specificity" / "raw").glob("*.json")):
-        for s in json.load(open(path))["results"]:
-            q = s["query"]
-            if q in seen_stmts:
-                continue
-            seen_stmts.add(q)
-            # Translated per statement so two frozen rules merged into one count once.
-            rules = {current_id(v.get("rule_id")) for v in (s.get("errors") or [])}
-            for r in rules:
-                by_rule[r] += 1
-            if rules:
-                any_err["statements_with_error"] += 1
+        with open(path) as fh:
+            for s in json.load(fh)["results"]:
+                q = s["query"]
+                if q in seen_stmts:
+                    continue
+                seen_stmts.add(q)
+                # Translated per statement so two frozen rules merged into one count once.
+                rules = {current_id(v.get("rule_id")) for v in (s.get("errors") or [])}
+                for r in rules:
+                    by_rule[r] += 1
+                if rules:
+                    any_err["statements_with_error"] += 1
     return len(seen_stmts), by_rule, any_err
 
 
@@ -62,7 +64,8 @@ def e3_recall(root: Path) -> dict[str, str]:
     p = root / "E3_mutation_benchmark" / "recall.csv"
     if not p.exists():
         return {}
-    return {r[list(r)[0]]: r for r in csv.DictReader(open(p))}
+    with open(p) as fh:
+        return {r[list(r)[0]]: r for r in csv.DictReader(fh)}
 
 
 def main() -> None:

@@ -34,8 +34,9 @@ TABLE_RE = re.compile(r"Table '(\w+)' does not exist")
 
 def load_spec() -> dict[str, set[str]]:
     spec: dict[str, set[str]] = {}
-    for r in csv.DictReader(open(SPEC, encoding="utf-8-sig")):
-        spec.setdefault(r["cdmTableName"].lower(), set()).add(r["cdmFieldName"].lower())
+    with open(SPEC, encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            spec.setdefault(r["cdmTableName"].lower(), set()).add(r["cdmFieldName"].lower())
     return spec
 
 
@@ -58,52 +59,59 @@ def qualifier(sql: str, table: str) -> str:
 def main() -> None:
     spec = load_spec()
     rows = []
-    for line in open(HERE / "raw" / "expert_error_instances.jsonl"):
-        i = json.loads(line)
-        if i["pattern_rule"] != SCHEMA_RULE:
-            continue
-        kind, obj, verdict = check(i["message"], spec)
-        rows.append(
-            {
-                "corpus": "expert",
-                "group": i["pattern_id"],
-                "source": i["package"],
-                "kind": kind,
-                "object": obj,
-                "claim": verdict,
-                "qualifier": qualifier(i["sql"], obj.split(".")[0]),
-                "message": i["message"],
-            }
-        )
+    with open(HERE / "raw" / "expert_error_instances.jsonl") as fh:
+        for line in fh:
+            i = json.loads(line)
+            if i["pattern_rule"] != SCHEMA_RULE:
+                continue
+            kind, obj, verdict = check(i["message"], spec)
+            rows.append(
+                {
+                    "corpus": "expert",
+                    "group": i["pattern_id"],
+                    "source": i["package"],
+                    "kind": kind,
+                    "object": obj,
+                    "claim": verdict,
+                    "qualifier": qualifier(i["sql"], obj.split(".")[0]),
+                    "message": i["message"],
+                }
+            )
 
     entries = {}
-    for line in open(E1_RAW):
-        e = json.loads(line)
-        entries[str(e["id"])] = (
-            e["template"],
-            json.loads(e["violations"]) if isinstance(e["violations"], str) else e["violations"],
-        )
+    with open(E1_RAW) as fh:
+        for line in fh:
+            e = json.loads(line)
+            entries[str(e["id"])] = (
+                e["template"],
+                json.loads(e["violations"]) if isinstance(e["violations"], str) else e["violations"],
+            )
     members = json.loads((HERE / "raw" / "agent_error_members.json").read_text())
-    for item in csv.DictReader(open(HERE / "agent_error_census.csv", newline="")):
-        if item["rule_id"] != SCHEMA_RULE:
-            continue
-        for eid in members.get(item["item_id"], [item["entry_id"]]):
-            sql, viols = entries[str(eid)]
-            for v in viols:
-                if v.get("rule_id") == SCHEMA_RULE and v.get("severity") == "error" and v["message"] == item["message"]:
-                    kind, obj, verdict = check(v["message"], spec)
-                    rows.append(
-                        {
-                            "corpus": "agent",
-                            "group": item["item_id"],
-                            "source": f"entry {eid}",
-                            "kind": kind,
-                            "object": obj,
-                            "claim": verdict,
-                            "qualifier": qualifier(sql, obj.split(".")[0]),
-                            "message": v["message"],
-                        }
-                    )
+    with open(HERE / "agent_error_census.csv", newline="") as fh:
+        for item in csv.DictReader(fh):
+            if item["rule_id"] != SCHEMA_RULE:
+                continue
+            for eid in members.get(item["item_id"], [item["entry_id"]]):
+                sql, viols = entries[str(eid)]
+                for v in viols:
+                    if (
+                        v.get("rule_id") == SCHEMA_RULE
+                        and v.get("severity") == "error"
+                        and v["message"] == item["message"]
+                    ):
+                        kind, obj, verdict = check(v["message"], spec)
+                        rows.append(
+                            {
+                                "corpus": "agent",
+                                "group": item["item_id"],
+                                "source": f"entry {eid}",
+                                "kind": kind,
+                                "object": obj,
+                                "claim": verdict,
+                                "qualifier": qualifier(sql, obj.split(".")[0]),
+                                "message": v["message"],
+                            }
+                        )
 
     with open(HERE / "raw" / "schema_recheck.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

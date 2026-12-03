@@ -64,7 +64,8 @@ def _dataset_clusters() -> tuple[dict[str, str], str]:
     p = HERE / "dataset" / "questions_all.csv"
     if not p.exists():
         return {}, "text-mask (dataset not built)"
-    rows = list(csv.DictReader(open(p)))
+    with open(p) as fh:
+        rows = list(csv.DictReader(fh))
     for col in ("template", "question_form", "family"):
         if rows and col in rows[0]:
             return {r["question_id"]: r[col] for r in rows}, col
@@ -129,10 +130,11 @@ def validator_verdicts(sql: str) -> tuple[bool, bool]:
 
 def analyze(path: Path, gold: dict, base_name: str, detection: bool) -> dict:
     recs = collections.defaultdict(dict)
-    for line in open(path):
-        r = json.loads(line)
-        r["user_query"] = gold[r["question_id"]]["user_query"]
-        recs[r["question_id"]][r["arm"]] = r
+    with open(path) as fh:
+        for line in fh:
+            r = json.loads(line)
+            r["user_query"] = gold[r["question_id"]]["user_query"]
+            recs[r["question_id"]][r["arm"]] = r
     present = [a for a in ARMS if any(a in arms for arms in recs.values())]
     qids = [q for q, arms in recs.items() if all(a in arms for a in present)]
     clu = {q: cluster(recs[q][present[0]]) for q in qids}  # cluster depends on the question only, not the arm

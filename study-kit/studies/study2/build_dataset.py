@@ -134,15 +134,16 @@ def main() -> None:
     templates = load_templates()
     vocab = template_vocab(templates)
     base: dict[str, dict] = {}
-    for r in json.load(open(RL)):
-        base.setdefault(
-            str(r["synthea_query_id"]),
-            {
-                "question_id": str(r["synthea_query_id"]),
-                "user_query": r["user_query"],
-                "gold_sql": r["ground_truth_query"],
-            },
-        )
+    with open(RL) as fh:
+        for r in json.load(fh):
+            base.setdefault(
+                str(r["synthea_query_id"]),
+                {
+                    "question_id": str(r["synthea_query_id"]),
+                    "user_query": r["user_query"],
+                    "gold_sql": r["ground_truth_query"],
+                },
+            )
     for b in base.values():
         b["template"], b["template_match"] = match_template(b["user_query"], b["gold_sql"], templates)
         b["template_question"] = templates[b["template"]]["question"]

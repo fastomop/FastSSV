@@ -97,7 +97,8 @@ def resolved_blind_labels(rater: str, labels: dict[str, bool]) -> dict[str, bool
 def expert_instances() -> list[tuple[dict, str | None]]:
     """Every expert error instance with its A10 item: the unit's own re-check (U..) or, for the schema pattern
     split by table, its sub-group (P002a/b, lettered in sorted table order as build_unit_review.py assigns)."""
-    insts = [json.loads(line) for line in open(HERE / "raw" / "expert_error_instances.jsonl")]
+    with open(HERE / "raw" / "expert_error_instances.jsonl") as fh:
+        insts = [json.loads(line) for line in fh]
     amap = HERE / "second_rater" / "tasks" / "expert_units_map.json"
     single = (
         {(m["pattern_id"], m["template_key"]): uid for uid, m in json.loads(amap.read_text()).items()}
@@ -125,17 +126,20 @@ def census_tp_types(resolved_rater: str | None) -> collections.Counter[str]:
     if resolved_rater:
         a10 = HERE / "second_rater" / "labels" / f"{primary_rater()}_{A10_TASK}.csv"
         if a10.exists():
-            res[A10_TASK] = {
-                r["item_id"]: r["label"].strip().lower() for r in csv.DictReader(open(a10)) if r["label"].strip()
-            }
+            with open(a10) as fh:
+                res[A10_TASK] = {
+                    r["item_id"]: r["label"].strip().lower() for r in csv.DictReader(fh) if r["label"].strip()
+                }
         for (task, item), row in load_resolutions(resolved_rater).items():
             if row["resolved_label"]:
                 res[task][item] = row["resolved_label"]
     types: collections.Counter[str] = collections.Counter()
-    for r in csv.DictReader(open(HERE / "agent_error_census.csv")):
-        if res["agent_errors"].get(r["item_id"], r["label"]) == "true_positive":
-            types[schema_type(r["rule_id"], r["message"])] += 1
-    pattern_label = {r["pattern_id"]: r["label"] for r in csv.DictReader(open(HERE / "expert_error_census.csv"))}
+    with open(HERE / "agent_error_census.csv") as fh:
+        for r in csv.DictReader(fh):
+            if res["agent_errors"].get(r["item_id"], r["label"]) == "true_positive":
+                types[schema_type(r["rule_id"], r["message"])] += 1
+    with open(HERE / "expert_error_census.csv") as fh:
+        pattern_label = {r["pattern_id"]: r["label"] for r in csv.DictReader(fh)}
     for inst, a10_id in expert_instances():
         label = (
             res[A10_TASK].get(a10_id or "")
@@ -188,11 +192,13 @@ def main() -> None:
     ap.add_argument("--resolved", metavar="RATER", help="also report consensus figures with this rater's resolutions")
     args = ap.parse_args()
 
-    rows = list(csv.DictReader(open(SHEET)))
+    with open(SHEET) as fh:
+        rows = list(csv.DictReader(fh))
     unlabeled = [r["item_id"] for r in rows if not r["error_found"].strip()]
     if unlabeled:
         sys.exit(f"{len(unlabeled)} rows still unlabeled ({unlabeled[:5]}…); the key stays sealed")
-    key = json.load(open(KEY))
+    with open(KEY) as fh:
+        key = json.load(fh)
     yes = {r["item_id"]: r["error_found"].strip().lower() == "yes" for r in rows}
 
     decoys = [r for r in rows if key[r["item_id"]]["decoy"]]
@@ -232,8 +238,10 @@ def main() -> None:
         report(f"consensus: resolved with {args.resolved}", set(args.exclude), consensus)
 
     # Exact corpus prevalence of the sample-discovered agent families (whole-pool, not sampled).
-    ds = {e["id"]: e["sql_query"] for e in json.load(open(DATASET))}
-    e1 = [json.loads(l) for l in open(E1_RAW)]
+    with open(DATASET) as fh:
+        ds = {e["id"]: e["sql_query"] for e in json.load(fh)}
+    with open(E1_RAW) as fh:
+        e1 = [json.loads(l) for l in fh]
     year_pat = re.compile(r"(?:birth_datetime\)|year_of_birth)\s*=\s*(\d{4})", re.I)
     future = lambda s: any(int(y) > 2026 for y in year_pat.findall(s))  # noqa: E731
     fut_all = [e for e in e1 if future(ds[e["id"]])]

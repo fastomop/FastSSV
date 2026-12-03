@@ -11,8 +11,10 @@ def run(sql):
     return [[v.rule_id, v.severity.name, v.message[:200]] for v in vs]
 
 if __name__ == '__main__':
-    rows = json.load(open(sys.argv[1]))
+    with open(sys.argv[1]) as fh:
+        rows = json.load(fh)
     with Pool(8) as p:
         res = p.map(run, [r['sql'] for r in rows], chunksize=20)
-    json.dump(res, open(sys.argv[2], 'w'))
+    with open(sys.argv[2], 'w') as fh:
+        json.dump(res, fh)
     print(len(res))

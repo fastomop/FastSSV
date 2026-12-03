@@ -48,13 +48,14 @@ def main() -> None:
 
     out_rows = []
     outcomes: Counter = Counter()
-    for line in open(E1_RAW):
-        d = json.loads(line)
-        if any(v.get("severity") == "error" for v in d["violations"]):
-            continue
-        outcome, detail = classify(con, sql_by_id[d["id"]])
-        outcomes[outcome] += 1
-        out_rows.append({"entry_id": d["id"], "outcome": outcome, "detail": detail})
+    with open(E1_RAW) as fh:
+        for line in fh:
+            d = json.loads(line)
+            if any(v.get("severity") == "error" for v in d["violations"]):
+                continue
+            outcome, detail = classify(con, sql_by_id[d["id"]])
+            outcomes[outcome] += 1
+            out_rows.append({"entry_id": d["id"], "outcome": outcome, "detail": detail})
 
     out = HERE / "raw" / "unflagged_exec_screen.csv"
     with open(out, "w", newline="") as f:

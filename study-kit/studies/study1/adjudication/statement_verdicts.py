@@ -27,19 +27,22 @@ def table(title: str, rows: list[tuple[str, int]], n: int) -> None:
 
 
 def main() -> None:
-    labels = {r["pattern_id"]: r["label"] for r in csv.DictReader(open(HERE / "expert_error_census.csv"))}
+    with open(HERE / "expert_error_census.csv") as fh:
+        labels = {r["pattern_id"]: r["label"] for r in csv.DictReader(fh)}
     by_sql: dict[str, set[str]] = collections.defaultdict(set)
-    for line in open(HERE / "raw" / "expert_error_instances.jsonl"):
-        i = json.loads(line)
-        by_sql[i["sql"]].add(labels.get(i["pattern_id"], "?"))
+    with open(HERE / "raw" / "expert_error_instances.jsonl") as fh:
+        for line in fh:
+            i = json.loads(line)
+            by_sql[i["sql"]].add(labels.get(i["pattern_id"], "?"))
     stmts: dict[str, dict] = {}
     for path in sorted(glob.glob(str(HERE.parent / "results" / "E2_expert_specificity" / "raw" / "*.json"))):
-        for s in json.load(open(path))["results"]:
-            q, errs, warns = s["query"], s.get("errors") or [], s.get("warnings") or []
-            f = stmts.setdefault(q, {"oos": False, "par": False, "warn": False})
-            f["oos"] |= any(scope_table(x) is not None for x in errs)
-            f["par"] |= any(is_syntactic(x.get("rule_id", "")) for x in errs)
-            f["warn"] |= bool(warns)
+        with open(path) as fh:
+            for s in json.load(fh)["results"]:
+                q, errs, warns = s["query"], s.get("errors") or [], s.get("warnings") or []
+                f = stmts.setdefault(q, {"oos": False, "par": False, "warn": False})
+                f["oos"] |= any(scope_table(x) is not None for x in errs)
+                f["par"] |= any(is_syntactic(x.get("rule_id", "")) for x in errs)
+                f["warn"] |= bool(warns)
     n = len(stmts)
     tp = sum("true_positive" in by_sql.get(q, set()) for q in stmts)
     fp = sum(
@@ -62,19 +65,19 @@ def main() -> None:
         n,
     )
 
-    e1 = [
-        json.loads(line) for line in open(HERE.parent / "results" / "E1_headline_ai_corpus" / "raw" / "entries.jsonl")
-    ]
+    with open(HERE.parent / "results" / "E1_headline_ai_corpus" / "raw" / "entries.jsonl") as fh:
+        e1 = [json.loads(line) for line in fh]
 
     def norm(x) -> str:  # census entry ids are strings, E1 ids ints
         return str(x).lstrip("A")
 
-    tp_e = {
-        norm(r["entry_id"])
-        for r in csv.DictReader(open(HERE / "agent_error_census.csv"))
-        if r["label"] == "true_positive"
-    }
-    fl_e = {norm(r["entry_id"]) for r in csv.DictReader(open(HERE / "agent_error_census.csv"))}
+    # A census item stands for every entry in its member list (A6), not only the representative entry it shows.
+    members = json.loads((HERE / "raw" / "agent_error_members.json").read_text())
+    with open(HERE / "agent_error_census.csv") as fh:
+        items = list(csv.DictReader(fh))
+    covered = {r["item_id"]: {norm(e) for e in members.get(r["item_id"], [r["entry_id"]])} for r in items}
+    tp_e = set().union(*(covered[r["item_id"]] for r in items if r["label"] == "true_positive"))
+    fl_e = set().union(*covered.values())
     c = collections.Counter()
     for e in e1:
         v = e["violations"]

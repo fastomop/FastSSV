@@ -80,13 +80,15 @@ def bucket(outcome: str, detail: str, sql: str = "") -> str:
 def main() -> None:
     sql_by_id = {str(e["id"]): e["sql_query"] for e in json.loads(DATASET.read_text())}
     flagged = {}
-    for line in open(E1_RAW):
-        d = json.loads(line)
-        flagged[str(d["id"])] = any(v.get("severity") == "error" for v in d["violations"])
+    with open(E1_RAW) as fh:
+        for line in fh:
+            d = json.loads(line)
+            flagged[str(d["id"])] = any(v.get("severity") == "error" for v in d["violations"])
 
     if "--rebucket" in sys.argv:
         # Re-derive every bucket from the outcomes already recorded in OUT; no database needed.
-        screened = {r["entry_id"]: (r["outcome"], r["detail"]) for r in csv.DictReader(open(OUT))}
+        with open(OUT) as fh:
+            screened = {r["entry_id"]: (r["outcome"], r["detail"]) for r in csv.DictReader(fh)}
         missing = [i for i in flagged if i not in screened]
         if missing:
             sys.exit(f"{len(missing)} entries have no recorded outcome; run without --rebucket first")
@@ -96,7 +98,8 @@ def main() -> None:
 
         from unflagged_exec_screen import classify  # noqa: E402  - same classifier, same fixture
 
-        screened = {r["entry_id"]: (r["outcome"], r["detail"]) for r in csv.DictReader(open(SCREEN))}
+        with open(SCREEN) as fh:
+            screened = {r["entry_id"]: (r["outcome"], r["detail"]) for r in csv.DictReader(fh)}
         con = duckdb.connect(str(DB), read_only=True)
         todo = [i for i in flagged if i not in screened]
         print(f"{len(screened)} entries already screened; running the {len(todo)} error-flagged ones")

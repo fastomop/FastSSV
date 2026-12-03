@@ -29,11 +29,12 @@ RULE_RE = re.compile(r"^\[(error|warning)\] ([a-z_]+\.[a-z0-9_]+):", re.M)
 def census_precision() -> dict[str, tuple[int, int]]:
     """Study 1 agent census: rule -> (TP, FP)."""
     out: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
-    for r in csv.DictReader(open(HERE.parent / "study1" / "adjudication" / "agent_error_census.csv")):
-        if r["label"] == "true_positive":
-            out[r["rule_id"]][0] += 1
-        elif r["label"] == "false_positive":
-            out[r["rule_id"]][1] += 1
+    with open(HERE.parent / "study1" / "adjudication" / "agent_error_census.csv") as fh:
+        for r in csv.DictReader(fh):
+            if r["label"] == "true_positive":
+                out[r["rule_id"]][0] += 1
+            elif r["label"] == "false_positive":
+                out[r["rule_id"]][1] += 1
     return {k: (v[0], v[1]) for k, v in out.items()}
 
 
@@ -55,7 +56,8 @@ def db_error_class(msg: str) -> str:
 
 
 def analyze(path: Path) -> None:
-    recs = [json.loads(line) for line in open(path)]
+    with open(path) as fh:
+        recs = [json.loads(line) for line in fh]
     by = collections.defaultdict(dict)
     for r in recs:
         by[r["question_id"]][r["arm"]] = r
@@ -66,7 +68,7 @@ def analyze(path: Path) -> None:
     rules = collections.Counter()
     sev_q = collections.Counter()
     n_report = 0
-    for q, arms in by.items():
+    for arms in by.values():
         a2 = arms["A2"]
         if a2["n_rounds"]:
             fb = a2["rounds"][1].get("feedback", "")
@@ -89,7 +91,7 @@ def analyze(path: Path) -> None:
         degr_rules = collections.Counter()
         impr_rules = collections.Counter()
         cls = collections.Counter()
-        for q, arms in by.items():
+        for arms in by.values():
             r = arms[arm]
             if not r["n_rounds"]:
                 trans["no revision"] += 1

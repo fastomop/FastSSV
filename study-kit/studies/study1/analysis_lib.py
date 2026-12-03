@@ -1,8 +1,8 @@
 """Shared analysis machinery for the Study-1 experiments (E1..E5).
 
-Implements the pre-specified definitions in PROTOCOL.md §4:
-template normalization, template-level aggregation with discordance,
-cluster bootstrap, and run provenance metadata.
+Implements the pre-specified definitions in PROTOCOL.md §4 that several runners share:
+template normalization, cluster bootstrap and run provenance metadata. Template-level
+aggregation (§4.2) is computed in run_e2.py.
 """
 
 from __future__ import annotations
@@ -31,29 +31,6 @@ def template_key(sql: str) -> str:
     s = _STRING_RE.sub("'S'", s)
     s = _NUMBER_RE.sub("N", s)
     return _WS_RE.sub(" ", s).strip()
-
-
-def template_aggregate(records: List[dict], outcome: str) -> dict:
-    """§4.2 — per-template mean outcome, stratum rate, discordance.
-
-    records: dicts with keys 'template', 'package', and the binary outcome.
-    Returns statement-level rate, template-level rate, template count and
-    discordance rate (multi-instance templates with mixed outcomes).
-    """
-    by_template: Dict[str, List[int]] = {}
-    for r in records:
-        by_template.setdefault(r["template"], []).append(int(bool(r[outcome])))
-    f_t = {t: sum(v) / len(v) for t, v in by_template.items()}
-    multi = [t for t, v in by_template.items() if len(v) > 1]
-    discordant = [t for t in multi if 0 < f_t[t] < 1]
-    return {
-        "statements": len(records),
-        "statement_rate": (sum(int(bool(r[outcome])) for r in records) / len(records)) if records else 0.0,
-        "templates": len(by_template),
-        "template_rate": (sum(f_t.values()) / len(f_t)) if f_t else 0.0,
-        "multi_instance_templates": len(multi),
-        "discordance_rate": (len(discordant) / len(multi)) if multi else 0.0,
-    }
 
 
 def cluster_bootstrap_ci(

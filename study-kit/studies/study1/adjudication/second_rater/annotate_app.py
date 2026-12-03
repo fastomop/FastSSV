@@ -289,7 +289,8 @@ def load_history(rater_id: str) -> list[dict]:
     p = HISTORY / f"{rater_id}.jsonl"
     if not p.exists():
         return []
-    return [json.loads(line) for line in open(p) if line.strip()]
+    with open(p) as fh:
+        return [json.loads(line) for line in fh if line.strip()]
 
 
 def load_task(task: str) -> list[dict]:
@@ -385,8 +386,10 @@ def pretty_sql(sql: str) -> tuple[str, bool]:
                 if out:
                     return ";\n\n".join(out), True
             except Exception:  # noqa: BLE001
+                # not valid in this dialect; try the next
                 continue
     except Exception:  # noqa: BLE001
+        # pretty-printing is cosmetic: show the SQL as stored rather than fail the page
         pass
     return sql, False
 

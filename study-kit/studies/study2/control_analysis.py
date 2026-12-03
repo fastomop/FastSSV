@@ -48,7 +48,8 @@ def frozen_catalogue() -> set[str]:
     """Rule ids registered at the frozen tag, read from a git archive of that tag's source."""
     archive = subprocess.run(["git", "archive", FROZEN_TAG, "src"], cwd=REPO, capture_output=True, check=True).stdout
     with tempfile.TemporaryDirectory() as tmp:
-        tarfile.open(fileobj=BytesIO(archive)).extractall(tmp, filter="data")
+        with tarfile.open(fileobj=BytesIO(archive)) as tar:
+            tar.extractall(tmp, filter="data")
         code = (
             "import json; from fastssv.core.registry import get_all_rules as g; r = g(); "
             "r = r.values() if isinstance(r, dict) else r; print(json.dumps(sorted(x.rule_id for x in r)))"

@@ -23,8 +23,7 @@ import os
 # FASTSSV_RESULTS_ROOT lets a re-run write beside, never over, an earlier run.
 RESULTS_ROOT = Path(os.environ.get("FASTSSV_RESULTS_ROOT", Path(__file__).parent / "results"))
 
-import sqlglot
-from sqlglot import exp
+from sqlglot import exp, parse_one
 
 sys.path.insert(0, str(Path(__file__).parent))
 from analysis_lib import (  # noqa: E402
@@ -66,7 +65,7 @@ def clean_templates() -> list[dict]:
 
 def _parse(sql: str, dialect: str):
     try:
-        return sqlglot.parse_one(sql, read=dialect)
+        return parse_one(sql, read=dialect)
     except Exception:
         return None
 
@@ -164,7 +163,7 @@ def mut_age_arithmetic(sql, dialect):
     where = t.args.get("where")
     if where is None:
         return None
-    cond = sqlglot.parse_one("SELECT 1 WHERE YEAR(CURRENT_DATE) - year_of_birth > 65", read=dialect).args["where"].this
+    cond = parse_one("SELECT 1 WHERE YEAR(CURRENT_DATE) - year_of_birth > 65", read=dialect).args["where"].this
     where.set("this", exp.and_(where.this, cond))
     return t.sql(dialect=dialect)
 

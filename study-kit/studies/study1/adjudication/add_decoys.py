@@ -30,7 +30,8 @@ SEED = 20260824  # distinct stream from the base draw (20260823)
 EXCLUDE_AGENT = {"A10586-1", "A2153-1", "A10358-1"}  # discussed individually in S3
 MUTATOR_MIX = {"join_key_break": 5, "concept_swap": 5, "vocab_insert": 2}
 
-rows = list(csv.DictReader(open(SHEET)))
+with open(SHEET) as fh:
+    rows = list(csv.DictReader(fh))
 if any(r["error_found"].strip() for r in rows):
     sys.exit("sheet already contains labels; decoys must be embedded before labeling starts")
 if len(rows) != 200:
@@ -40,9 +41,10 @@ rng = random.Random(SEED)
 decoys: list[tuple[dict, dict]] = []  # (sheet_row, key_record)
 
 by_mut = defaultdict(list)
-for line in open(MUTATIONS):
-    d = json.loads(line)
-    by_mut[d["mutator"]].append(d)
+with open(MUTATIONS) as fh:
+    for line in fh:
+        d = json.loads(line)
+        by_mut[d["mutator"]].append(d)
 for mut, k in MUTATOR_MIX.items():
     pool = by_mut[mut]
     # spread across packages where possible
@@ -69,13 +71,14 @@ for mut, k in MUTATOR_MIX.items():
             )
         )
 
-agent_tp = [
-    r
-    for r in csv.DictReader(open(HERE / "agent_error_census.csv"))
-    if r["label"] == "true_positive"
-    and r["rule_id"] == "data_quality.schema_validation"
-    and r["item_id"] not in EXCLUDE_AGENT
-]
+with open(HERE / "agent_error_census.csv") as fh:
+    agent_tp = [
+        r
+        for r in csv.DictReader(fh)
+        if r["label"] == "true_positive"
+        and r["rule_id"] == "data_quality.schema_validation"
+        and r["item_id"] not in EXCLUDE_AGENT
+    ]
 seen_entries: set[str] = set()
 agent_pool = []
 for r in agent_tp:

@@ -16,7 +16,6 @@ import re
 from pathlib import Path
 
 import sqlglot
-from sqlglot import exp
 
 HERE = Path(__file__).parent
 SPEC = HERE / "adjudication" / "raw" / "OMOP_CDMv5.4_Field_Level.csv"
@@ -27,7 +26,7 @@ RARE = 0.01
 def referenced_tables(sql: str, cdm: set[str]) -> set[str]:
     try:
         trees = sqlglot.parse(sql, read="postgres")
-        names = {t.name.lower() for tree in trees if tree is not None for t in tree.find_all(exp.Table)}
+        names = {t.name.lower() for tree in trees if tree is not None for t in tree.find_all(sqlglot.exp.Table)}
     # sqlglot raises internal errors (e.g. AttributeError) on some truncated entries, not only SqlglotError.
     except Exception:
         low = sql.lower()

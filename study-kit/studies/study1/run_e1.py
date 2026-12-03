@@ -81,6 +81,8 @@ def main() -> int:
 
     n = len(entries)
     sem_violations = sum(c for r, c in by_rule.items() if not is_syntactic(r))
+    with open(RAW_DIR / "entries.jsonl") as fh:
+        unique_templates = len({r["template"] for r in map(json.loads, fh)})
     headline = {
         "entries": n,
         "entries_flagged_any": n_any,
@@ -91,7 +93,7 @@ def main() -> int:
         "pct_flagged_semantic": round(100 * n_semantic / n, 1),
         "total_violations": total_violations,
         "pct_violations_semantic": round(100 * sem_violations / total_violations, 1) if total_violations else 0.0,
-        "unique_templates": len({r["template"] for r in map(json.loads, open(RAW_DIR / "entries.jsonl"))}),
+        "unique_templates": unique_templates,
     }
     (OUT_DIR / "headline.json").write_text(json.dumps(headline, indent=2))
 

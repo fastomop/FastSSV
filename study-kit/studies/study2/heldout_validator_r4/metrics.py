@@ -1,9 +1,11 @@
 import json, collections, sys
 S = sys.argv[1]
-rows = json.load(open(f'{S}/round0.json'))
+with open(f'{S}/round0.json') as fh:
+    rows = json.load(fh)
 def pct(a, b): return f"{a}/{b} = {a/b:.1%}" if b else "0/0"
 for name in ('frozen', 'r4'):
-    res = json.load(open(f'{S}/{name}_out.json'))
+    with open(f'{S}/{name}_out.json') as fh:
+        res = json.load(fh)
     print(f"\n######## {name}")
     for ep in ('synthea', 'mimic'):
         idx = [i for i, r in enumerate(rows) if r['endpoint'] == ep]
@@ -21,6 +23,7 @@ for name in ('frozen', 'r4'):
         per = collections.defaultdict(lambda: [0, 0])
         for i in idx:
             for rid in {r for r, s, _ in res[i] if s == 'ERROR'}:
-                per[rid][0] += 1; per[rid][1] += bad(i)
+                per[rid][0] += 1
+                per[rid][1] += bad(i)
         for rid, (n, b) in sorted(per.items(), key=lambda kv: -kv[1][0])[:12]:
             print(f"     E {rid}: {n} flagged, {b} bad ({b/n:.0%})")

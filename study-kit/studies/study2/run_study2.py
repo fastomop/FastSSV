@@ -756,18 +756,19 @@ def main() -> None:
     if out_path.exists():
         seed_paths.append(out_path)
     for seed in seed_paths:
-        for line in open(seed):
-            r = json.loads(line)
-            if seed == out_path:
-                done.add((r["question_id"], r["arm"]))
-            round0_cache.setdefault(
-                r["question_id"],
-                {
-                    "raw": f"```sql\n{r['rounds'][0]['sql']}\n```",
-                    "sql": r["rounds"][0]["sql"],
-                    "usage": r["rounds"][0]["usage"],
-                },
-            )
+        with open(seed) as fh:
+            for line in fh:
+                r = json.loads(line)
+                if seed == out_path:
+                    done.add((r["question_id"], r["arm"]))
+                round0_cache.setdefault(
+                    r["question_id"],
+                    {
+                        "raw": f"```sql\n{r['rounds'][0]['sql']}\n```",
+                        "sql": r["rounds"][0]["sql"],
+                        "usage": r["rounds"][0]["usage"],
+                    },
+                )
     todo = [
         (qid, q)
         for qid, q in sorted(GOLD.items(), key=lambda kv: int(kv[0]))

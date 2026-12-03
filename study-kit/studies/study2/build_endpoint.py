@@ -86,7 +86,8 @@ def build_mimic() -> None:
     cur.execute("set search_path to public")
     cur.execute("set default_transaction_read_only = on")
     cur.execute("set statement_timeout = 60000")
-    rl = json.load(open(RL))
+    with open(RL) as fh:
+        rl = json.load(fh)
     gold: dict[str, dict] = {}
     for r in rl:
         gold.setdefault(
@@ -151,7 +152,8 @@ def build_mimic_duckdb() -> None:
     con = duckdb.connect(path, read_only=True)
     con.execute("SET memory_limit = '12GB'")
     con.execute("SET search_path = 'omop_gold,athena'")
-    rl = json.load(open(RL))
+    with open(RL) as fh:
+        rl = json.load(fh)
     gold: dict[str, dict] = {}
     for r in rl:
         gold.setdefault(
@@ -252,7 +254,8 @@ def main() -> None:
         for t in PERSON_TABLES:
             cur.execute(f"delete from {t} where person_id in (select person_id from drop_p)")
 
-    rl = json.load(open(RL))
+    with open(RL) as fh:
+        rl = json.load(fh)
     gold: dict[str, dict] = {}
     for r in rl:
         gold.setdefault(

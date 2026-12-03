@@ -62,7 +62,8 @@ def main() -> None:
 
     # agent: entries with zero findings of any severity
     sql_by_id = {e["id"]: e["sql_query"] for e in json.loads(DATASET.read_text())}
-    clean_entries = [json.loads(l)["id"] for l in open(E1_RAW) if not json.loads(l)["violations"]]
+    with open(E1_RAW) as fh:
+        clean_entries = [json.loads(l)["id"] for l in fh if not json.loads(l)["violations"]]
     agent_ids = rng.sample(sorted(clean_entries), N_AGENT)
     rows = [{"item_id": f"U-A{i}", "source": "agent", "sql": sql_by_id[i]} for i in agent_ids]
 
