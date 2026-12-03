@@ -1,0 +1,53 @@
+item_id,label,confidence,evidence,rater,saved_at
+AW001,false_observation,high,checks for interval -30 days to current,niko,2026-10-07T21:34:01
+AW002,advisory_appropriate,high,,niko,2026-10-07T21:35:37
+AW003,false_observation,high,,niko,2026-10-07T21:36:54
+AW004,advisory_appropriate,high,,niko,2026-10-07T21:37:18
+AW005,underclaimed,high,all concepts included not only mapped ones will alter results,niko,2026-10-07T21:38:33
+AW006,advisory_appropriate,high,,niko,2026-10-07T21:48:23
+AW007,false_observation,high,,niko,2026-10-07T21:48:52
+AW008,advisory_appropriate,high,,niko,2026-10-07T21:49:04
+AW009,false_observation,high,COUNT(DISTINCT m.person_id) handles duplicates,niko,2026-10-07T21:51:55
+AW010,advisory_appropriate,high,,niko,2026-10-07T21:52:16
+AW011,advisory_appropriate,high,,niko,2026-10-07T21:52:35
+AW012,advisory_appropriate,high,,niko,2026-10-07T21:53:36
+AW013,advisory_appropriate,high,,niko,2026-10-07T21:53:43
+AW014,advisory_appropriate,high,,niko,2026-10-07T21:53:49
+AW015,advisory_appropriate,high,,niko,2026-10-07T21:53:55
+AW016,advisory_appropriate,high,,niko,2026-10-07T21:54:04
+AW017,advisory_appropriate,high,,niko,2026-10-08T00:31:48
+AW018,advisory_appropriate,high,,niko,2026-10-08T00:32:10
+AW019,underclaimed,high,,niko,2026-10-08T00:32:55
+AW020,advisory_appropriate,high,,niko,2026-10-08T00:33:17
+AW021,advisory_appropriate,high,,niko,2026-10-08T00:33:37
+AW022,advisory_appropriate,high,,niko,2026-10-08T00:33:58
+AW023,advisory_appropriate,high,,niko,2026-10-08T00:34:19
+AW024,advisory_appropriate,high,,niko,2026-10-08T00:35:31
+AW025,advisory_appropriate,high,,niko,2026-10-08T00:36:00
+AW026,advisory_appropriate,high,,niko,2026-10-08T00:38:05
+AW027,advisory_appropriate,high,,niko,2026-10-08T00:38:31
+AW028,advisory_appropriate,high,,niko,2026-10-08T00:38:53
+AW029,advisory_appropriate,high,,niko,2026-10-08T00:39:26
+AW030,advisory_appropriate,high,,niko,2026-10-08T00:39:45
+AW031,false_observation,high,,niko,2026-10-08T00:40:22
+AW032,advisory_appropriate,high,,niko,2026-10-08T00:40:44
+AW033,advisory_appropriate,high,,niko,2026-10-08T00:41:06
+AW034,false_observation,high,,niko,2026-10-08T00:42:11
+AW035,advisory_appropriate,high,,niko,2026-10-08T00:42:28
+AW036,false_observation,high,,niko,2026-10-08T00:42:51
+AW037,advisory_appropriate,high,,niko,2026-10-08T00:43:17
+AW038,advisory_appropriate,high,,niko,2026-10-08T00:43:33
+AW039,advisory_appropriate,high,,niko,2026-10-08T00:44:09
+AW040,false_observation,high,,niko,2026-10-08T00:44:51
+AW041,advisory_appropriate,high,,niko,2026-10-08T00:45:07
+AW042,advisory_appropriate,high,,niko,2026-10-08T00:45:25
+AW043,advisory_appropriate,high,,niko,2026-10-08T00:45:42
+AW044,underclaimed,high,no hierarchy,niko,2026-10-08T00:46:37
+AW045,advisory_appropriate,high,,niko,2026-10-08T00:46:43
+AW046,advisory_appropriate,high,,niko,2026-10-08T00:47:00
+AW047,advisory_appropriate,high,,niko,2026-10-08T00:47:28
+AW048,advisory_appropriate,high,,niko,2026-10-08T00:47:49
+AW049,advisory_appropriate,high,,niko,2026-10-08T00:48:25
+AW050,advisory_appropriate,high,,niko,2026-10-08T00:48:43
+AW051,advisory_appropriate,high,,niko,2026-10-08T00:49:14
+AW052,advisory_appropriate,high,,niko,2026-10-08T00:49:31

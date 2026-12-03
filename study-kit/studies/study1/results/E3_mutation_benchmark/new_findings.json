@@ -1,0 +1,44 @@
+{
+ "concept_swap": {
+  "missing column | schema only": 53,
+  "n": 172,
+  "new_any": 112,
+  "new_target": 59,
+  "valid columns | nothing new": 60,
+  "valid columns | target rule": 59
+ },
+ "join_key_break": {
+  "missing column | other rule": 2,
+  "missing column | target rule": 155,
+  "n": 262,
+  "new_any": 262,
+  "new_target": 256,
+  "valid columns | other rule": 4,
+  "valid columns | target rule": 101
+ },
+ "datetime_literal": {
+  "n": 2,
+  "new_any": 0,
+  "new_target": 0,
+  "valid columns | nothing new": 2
+ },
+ "vocab_insert": {
+  "n": 2503,
+  "new_any": 2503,
+  "new_target": 2503,
+  "valid columns | target rule": 2503
+ },
+ "age_arithmetic": {
+  "n": 4,
+  "new_any": 4,
+  "new_target": 4,
+  "valid columns | target rule": 4
+ },
+ "limit_no_order": {
+  "n": 2469,
+  "new_any": 2291,
+  "new_target": 2291,
+  "valid columns | nothing new": 178,
+  "valid columns | target rule": 2291
+ }
+}

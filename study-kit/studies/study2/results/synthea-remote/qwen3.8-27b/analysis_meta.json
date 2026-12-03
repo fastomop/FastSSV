@@ -1,0 +1,217 @@
+{
+  "date": "2026-11-14T22:23:07",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results/synthea-remote/qwen3.8-27b/records.jsonl --no-detection",
+  "inputs": {
+    "studies/study2/results/synthea-remote/qwen3.8-27b/records.jsonl": "33203b744179e928cb83b732df71d62c126551f397c72ae6d930f6afea7cc78d",
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f"
+  },
+  "study": "S2_analysis",
+  "endpoint": "synthea-remote",
+  "records": "studies/study2/results/synthea-remote/qwen3.8-27b/records.jsonl",
+  "n_questions": 544,
+  "n_clusters": 55,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.8033088235294118,
+      "correct_base": 0.8051470588235294,
+      "executes": 0.8602941176470589,
+      "silent_wrong": 0.05698529411764706,
+      "mean_rounds": 0.0,
+      "final_failures": 76,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.9264705882352942,
+      "correct_base": 0.9301470588235294,
+      "executes": 1.0,
+      "silent_wrong": 0.07352941176470588,
+      "mean_rounds": 0.17095588235294118,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2": {
+      "correct_all": 0.9246323529411765,
+      "correct_base": 0.9264705882352942,
+      "executes": 0.9852941176470589,
+      "silent_wrong": 0.06066176470588235,
+      "mean_rounds": 0.21875,
+      "final_failures": 8,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 3,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.9338235294117647,
+      "correct_base": 0.9393382352941176,
+      "executes": 1.0,
+      "silent_wrong": 0.0661764705882353,
+      "mean_rounds": 0.23713235294117646,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2e": {
+      "correct_all": 0.9209558823529411,
+      "correct_base": 0.9227941176470589,
+      "executes": 0.9889705882352942,
+      "silent_wrong": 0.06801470588235294,
+      "mean_rounds": 0.13602941176470587,
+      "final_failures": 6,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2E": {
+      "correct_all": 0.9209558823529411,
+      "correct_base": 0.9227941176470589,
+      "executes": 0.9889705882352942,
+      "silent_wrong": 0.06801470588235294,
+      "mean_rounds": 0.1323529411764706,
+      "final_failures": 6,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A4": {
+      "correct_all": 0.9246323529411765,
+      "correct_base": 0.9283088235294118,
+      "executes": 0.9981617647058824,
+      "silent_wrong": 0.07352941176470588,
+      "mean_rounds": 0.14705882352941177,
+      "final_failures": 1,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 2,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A2-A1": {
+      "status": "confirmatory",
+      "rd": -0.001838235294117647,
+      "ci": [
+        -0.014799154334038054,
+        0.018484288354898338
+      ],
+      "b": 7,
+      "c": 8,
+      "mde": 0.020000000000000014
+    },
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.007352941176470588,
+      "ci": [
+        -0.009124087591240875,
+        0.029565217391304348
+      ],
+      "b": 9,
+      "c": 5,
+      "mde": 0.019500000000000014
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.12316176470588236,
+      "ci": [
+        0.04974271012006861,
+        0.208955223880597
+      ],
+      "b": 67,
+      "c": 0,
+      "mde": 0.04250000000000003
+    },
+    "A2-A0": {
+      "status": "exploratory",
+      "rd": 0.1213235294117647,
+      "ci": [
+        0.047706422018348627,
+        0.20972644376899696
+      ],
+      "b": 66,
+      "c": 0,
+      "mde": 0.04200000000000003
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.13051470588235295,
+      "ci": [
+        0.05241090146750524,
+        0.22286821705426357
+      ],
+      "b": 71,
+      "c": 0,
+      "mde": 0.04350000000000003
+    },
+    "A2e-A0": {
+      "status": "exploratory",
+      "rd": 0.11764705882352941,
+      "ci": [
+        0.03648068669527897,
+        0.2099827882960413
+      ],
+      "b": 64,
+      "c": 0,
+      "mde": 0.04150000000000003
+    },
+    "A2E-A1": {
+      "status": "exploratory",
+      "rd": -0.0055147058823529415,
+      "ci": [
+        -0.013729977116704805,
+        0.0019455252918287938
+      ],
+      "b": 1,
+      "c": 4,
+      "mde": 0.009500000000000005
+    },
+    "A4-A1": {
+      "status": "exploratory",
+      "rd": -0.001838235294117647,
+      "ci": [
+        -0.006134969325153374,
+        0.0
+      ],
+      "b": 2,
+      "c": 3,
+      "mde": 0.009500000000000005
+    },
+    "A4-A0": {
+      "status": "exploratory",
+      "rd": 0.1213235294117647,
+      "ci": [
+        0.04330708661417323,
+        0.21637426900584794
+      ],
+      "b": 66,
+      "c": 0,
+      "mde": 0.04200000000000003
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "date": "2026-10-12T21:24:59",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results/rebuttal/schema_full/synthea-remote/gpt-4.1-azure/records.jsonl --no-detection",
+  "inputs": {
+    "studies/study2/results/rebuttal/schema_full/synthea-remote/gpt-4.1-azure/records.jsonl": "ba8fbae179c9b3632907331f58de399b46387771ef19319c97de1902c3205346",
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f"
+  },
+  "study": "S2_analysis",
+  "endpoint": "synthea-remote",
+  "records": "studies/study2/results/rebuttal/schema_full/synthea-remote/gpt-4.1-azure/records.jsonl",
+  "n_questions": 544,
+  "n_clusters": 55,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.8676470588235294,
+      "correct_base": 0.8676470588235294,
+      "executes": 0.9724264705882353,
+      "silent_wrong": 0.10477941176470588,
+      "mean_rounds": 0.0,
+      "final_failures": 15,
+      "final_timeouts_known": 1,
+      "any_round_timeouts": 1,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.8915441176470589,
+      "correct_base": 0.8915441176470589,
+      "executes": 1.0,
+      "silent_wrong": 0.10845588235294118,
+      "mean_rounds": 0.03125,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 1,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.9338235294117647,
+      "correct_base": 0.9338235294117647,
+      "executes": 1.0,
+      "silent_wrong": 0.0661764705882353,
+      "mean_rounds": 0.20220588235294118,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 1,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3c": {
+      "correct_all": 0.9411764705882353,
+      "correct_base": 0.9411764705882353,
+      "executes": 0.9981617647058824,
+      "silent_wrong": 0.05698529411764706,
+      "mean_rounds": 0.25183823529411764,
+      "final_failures": 1,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 1,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.042279411764705885,
+      "ci": [
+        -0.0163265306122449,
+        0.12477396021699819
+      ],
+      "b": 30,
+      "c": 7,
+      "mde": 0.03150000000000002
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.02389705882352941,
+      "ci": [
+        0.009345794392523364,
+        0.04251700680272109
+      ],
+      "b": 13,
+      "c": 0,
+      "mde": 0.019000000000000013
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.0661764705882353,
+      "ci": [
+        0.007067137809187279,
+        0.1391941391941392
+      ],
+      "b": 43,
+      "c": 7,
+      "mde": 0.036500000000000025
+    },
+    "A3-A3c": {
+      "status": "exploratory",
+      "rd": -0.007352941176470588,
+      "ci": [
+        -0.017985611510791366,
+        0.0018248175182481751
+      ],
+      "b": 1,
+      "c": 5,
+      "mde": 0.011500000000000007
+    },
+    "A3c-A1": {
+      "status": "exploratory",
+      "rd": 0.04963235294117647,
+      "ci": [
+        -0.005434782608695652,
+        0.11858407079646018
+      ],
+      "b": 31,
+      "c": 4,
+      "mde": 0.030500000000000024
+    }
+  }
+}

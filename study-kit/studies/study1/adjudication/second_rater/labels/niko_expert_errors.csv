@@ -1,0 +1,12 @@
+item_id,label,confidence,evidence,rater,saved_at
+P001,out_of_scope,high,"SQL render placeholder, this could be included as rule exception as they will run correctly and be replaced with the actual gender concept at runtime (dialect",niko,2026-10-07T00:06:37
+P002,true_positive,high,,niko,2026-10-07T00:06:47
+P003,true_positive,high,,niko,2026-10-07T00:07:01
+P004,true_positive,high,,niko,2026-10-07T00:08:02
+P005,false_positive,low,drug_exposure row is matched to its strength rows on drug_concept_id,niko,2026-10-07T00:13:07
+P006,false_positive,high,,niko,2026-10-07T00:16:01
+P007,true_positive,high,,niko,2026-10-07T00:16:03
+P008,true_positive,high,,niko,2026-10-07T00:16:34
+P009,true_positive,high,,niko,2026-10-07T00:16:36
+P010,true_positive,high,,niko,2026-10-07T00:16:38
+P011,true_positive,low,,niko,2026-10-07T00:17:43

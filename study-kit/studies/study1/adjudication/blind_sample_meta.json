@@ -1,0 +1,34 @@
+{
+  "date": "2026-08-30T18:02:38",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "command": "draw_blind_sample.py",
+  "inputs": {
+    "<repo>/studies/study1/results/E1_headline_ai_corpus/raw/entries.jsonl": "43eb0f32f1067db3d43027aa1c4e4740476652f16a44b46f1aa125fc414b4704",
+    "<repo>/studies/study1/corpus/agent/run_omop_query_dataset.json": "e1c02fcc46781f1b25e05675d1501dcd697cc1e2ac97fc57de4084e32d992567"
+  },
+  "study": "A3_blind_unflagged_sample",
+  "seed": 20260823,
+  "agent_pool": 1177,
+  "expert_eligible_template_pool": 471,
+  "expert_eligibility": "A8: >=2 CDM tables or a concept_id filter; richest instance per template",
+  "n_agent": 100,
+  "n_expert": 100,
+  "n_items_with_decoys": 220,
+  "n_decoys": 20,
+  "decoy_seed": 20260824,
+  "decoy_mix": {
+    "e3:join_key_break": 5,
+    "e3:concept_swap": 5,
+    "e3:vocab_insert": 2,
+    "agent_tp": 8
+  },
+  "decoy_key_sha256": "40ba10c954429179e149376143541a4030154669e888953b811a6fbcf3d886e7"
+}

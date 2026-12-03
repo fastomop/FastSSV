@@ -1,0 +1,19 @@
+item_id,label,confidence,evidence,rater,saved_at
+R4-A01,true_positive,high,,shihao,2026-11-15T01:03:12
+R4-A02,true_positive,high,,shihao,2026-11-15T01:03:42
+R4-A03,true_positive,high,,shihao,2026-11-15T01:04:22
+R4-A04,true_positive,high,,shihao,2026-11-15T01:04:51
+R4-A05,true_positive,high,,shihao,2026-11-15T01:05:17
+R4-A06,true_positive,high,,shihao,2026-11-15T01:05:51
+R4-A07,true_positive,high,same as previous query,shihao,2026-11-15T01:06:20
+R4-A08,true_positive,high,c.standard(lambda) is not a column of any source in scope,shihao,2026-11-15T01:07:25
+R4-A09,true_positive,high,,shihao,2026-11-15T01:07:49
+R4-A10,true_positive,high,,shihao,2026-11-15T01:08:26
+R4-A11,true_positive,high,,shihao,2026-11-15T01:08:57
+R4-A12,true_positive,high,,shihao,2026-11-15T01:09:26
+R4-A13,true_positive,high,,shihao,2026-11-15T01:09:52
+R4-A14,true_positive,high,,shihao,2026-11-15T01:10:15
+R4-A15,true_positive,high,,shihao,2026-11-15T01:10:39
+R4-A16,true_positive,high,,shihao,2026-11-15T01:11:05
+R4-E01,true_positive,high,,shihao,2026-11-15T01:11:30
+R4-E02,true_positive,high,same as previous,shihao,2026-11-15T01:12:29

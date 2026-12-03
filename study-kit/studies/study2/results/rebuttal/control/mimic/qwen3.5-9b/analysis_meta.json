@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-10T23:17:52",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results/rebuttal/control/mimic/qwen3.5-9b/records.jsonl --no-detection",
+  "inputs": {
+    "studies/study2/results/rebuttal/control/mimic/qwen3.5-9b/records.jsonl": "9ef2a13e431903983ef4d23a889a1c57f5b0d7d7f45b98bc1ace510767ccb5af",
+    "<repo>/studies/study2/gold_results_mimic.json": "98f76a0dd0c89fab160fbcd1908ca64c599da06d6fffce952767c2df727e6c2e"
+  },
+  "study": "S2_analysis",
+  "endpoint": "mimic",
+  "records": "studies/study2/results/rebuttal/control/mimic/qwen3.5-9b/records.jsonl",
+  "n_questions": 285,
+  "n_clusters": 45,
+  "cluster_unit": "template",
+  "arms": {
+    "A1": {
+      "correct_all": 0.10175438596491228,
+      "correct_base": 0.10175438596491228,
+      "executes": 0.7508771929824561,
+      "silent_wrong": 0.6491228070175439,
+      "mean_rounds": 0.9122807017543859,
+      "final_failures": 71,
+      "final_timeouts_known": 1,
+      "any_round_timeouts": 1,
+      "output_truncated": 5,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.16140350877192983,
+      "correct_base": 0.16140350877192983,
+      "executes": 0.8210526315789474,
+      "silent_wrong": 0.6596491228070176,
+      "mean_rounds": 1.7228070175438597,
+      "final_failures": 51,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3c": {
+      "correct_all": 0.10526315789473684,
+      "correct_base": 0.10526315789473684,
+      "executes": 0.7543859649122807,
+      "silent_wrong": 0.6491228070175439,
+      "mean_rounds": 1.6421052631578947,
+      "final_failures": 70,
+      "final_timeouts_known": 3,
+      "any_round_timeouts": 3,
+      "output_truncated": 5,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.05964912280701754,
+      "ci": [
+        0.018867924528301886,
+        0.10299003322259136
+      ],
+      "b": 20,
+      "c": 3,
+      "mde": 0.047000000000000035
+    },
+    "A3-A3c": {
+      "status": "exploratory",
+      "rd": 0.056140350877192984,
+      "ci": [
+        0.014925373134328358,
+        0.10153846153846154
+      ],
+      "b": 20,
+      "c": 4,
+      "mde": 0.048000000000000036
+    },
+    "A3c-A1": {
+      "status": "exploratory",
+      "rd": 0.0035087719298245615,
+      "ci": [
+        -0.016666666666666666,
+        0.020348837209302327
+      ],
+      "b": 3,
+      "c": 2,
+      "mde": 0.018000000000000013
+    }
+  }
+}

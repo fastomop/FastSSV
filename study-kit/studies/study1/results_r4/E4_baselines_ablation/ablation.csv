@@ -1,0 +1,3 @@
+corpus,units,full_ruleset_flag_rate,syntactic_only_flag_rate
+agent_trace (E1),11654,0.2893,0.0088
+mutation_corpus (E3),7334,0.9645,0.0

@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-12T21:24:58",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results/rebuttal/control/synthea-remote/gpt-4.1-azure/records.jsonl --no-detection",
+  "inputs": {
+    "studies/study2/results/rebuttal/control/synthea-remote/gpt-4.1-azure/records.jsonl": "22e1a65810716f8731c2243736fdac1978d762f61b10575b374950d82f23c767",
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f"
+  },
+  "study": "S2_analysis",
+  "endpoint": "synthea-remote",
+  "records": "studies/study2/results/rebuttal/control/synthea-remote/gpt-4.1-azure/records.jsonl",
+  "n_questions": 544,
+  "n_clusters": 55,
+  "cluster_unit": "template",
+  "arms": {
+    "A1": {
+      "correct_all": 0.8988970588235294,
+      "correct_base": 0.8988970588235294,
+      "executes": 1.0,
+      "silent_wrong": 0.10110294117647059,
+      "mean_rounds": 0.04411764705882353,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.9393382352941176,
+      "correct_base": 0.9393382352941176,
+      "executes": 1.0,
+      "silent_wrong": 0.06066176470588235,
+      "mean_rounds": 0.19117647058823528,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3c": {
+      "correct_all": 0.9319852941176471,
+      "correct_base": 0.9319852941176471,
+      "executes": 0.9889705882352942,
+      "silent_wrong": 0.05698529411764706,
+      "mean_rounds": 0.23345588235294118,
+      "final_failures": 6,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1r": {
+      "correct_all": 0.9136029411764706,
+      "correct_base": 0.9136029411764706,
+      "executes": 0.9613970588235294,
+      "silent_wrong": 0.04779411764705882,
+      "mean_rounds": 1.6139705882352942,
+      "final_failures": 21,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3L": {
+      "correct_all": 0.9025735294117647,
+      "correct_base": 0.9025735294117647,
+      "executes": 0.9926470588235294,
+      "silent_wrong": 0.0900735294117647,
+      "mean_rounds": 1.8658088235294117,
+      "final_failures": 4,
+      "final_timeouts_known": 1,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.04044117647058824,
+      "ci": [
+        -0.012269938650306749,
+        0.1168032786885246
+      ],
+      "b": 28,
+      "c": 6,
+      "mde": 0.030000000000000023
+    },
+    "A3-A3c": {
+      "status": "exploratory",
+      "rd": 0.007352941176470588,
+      "ci": [
+        -0.005607476635514018,
+        0.020569620253164556
+      ],
+      "b": 7,
+      "c": 3,
+      "mde": 0.01650000000000001
+    },
+    "A3c-A1": {
+      "status": "exploratory",
+      "rd": 0.03308823529411765,
+      "ci": [
+        -0.01707317073170732,
+        0.09562398703403566
+      ],
+      "b": 26,
+      "c": 8,
+      "mde": 0.030000000000000023
+    },
+    "A3c-A1r": {
+      "status": "exploratory",
+      "rd": 0.01838235294117647,
+      "ci": [
+        -0.018789144050104383,
+        0.05625
+      ],
+      "b": 19,
+      "c": 9,
+      "mde": 0.02750000000000002
+    },
+    "A1r-A1": {
+      "status": "exploratory",
+      "rd": 0.014705882352941176,
+      "ci": [
+        -0.04930966469428008,
+        0.08520900321543408
+      ],
+      "b": 30,
+      "c": 22,
+      "mde": 0.037500000000000026
+    },
+    "A3-A1r": {
+      "status": "exploratory",
+      "rd": 0.025735294117647058,
+      "ci": [
+        -0.015625,
+        0.06584992343032159
+      ],
+      "b": 24,
+      "c": 10,
+      "mde": 0.030000000000000023
+    },
+    "A3-A3L": {
+      "status": "exploratory",
+      "rd": 0.03676470588235294,
+      "ci": [
+        0.0,
+        0.0873440285204991
+      ],
+      "b": 24,
+      "c": 4,
+      "mde": 0.02750000000000002
+    },
+    "A3L-A1": {
+      "status": "exploratory",
+      "rd": 0.003676470588235294,
+      "ci": [
+        -0.025682182985553772,
+        0.03474903474903475
+      ],
+      "b": 12,
+      "c": 10,
+      "mde": 0.02450000000000002
+    },
+    "A3L-A3c": {
+      "status": "exploratory",
+      "rd": -0.029411764705882353,
+      "ci": [
+        -0.07054673721340388,
+        0.0
+      ],
+      "b": 6,
+      "c": 22,
+      "mde": 0.02750000000000002
+    }
+  }
+}

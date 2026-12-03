@@ -1,0 +1,3 @@
+corpus,files,any_finding_rate,plausible_semantic_rate
+mutation_corpus,7334,0.9659,0.284
+expert_sample,2000,0.592,0.131

@@ -1,0 +1,12 @@
+{
+  "entries": 11654,
+  "entries_flagged_any": 10477,
+  "pct_flagged_any": 89.9,
+  "entries_flagged_error": 239,
+  "pct_flagged_error": 2.1,
+  "entries_flagged_semantic": 10374,
+  "pct_flagged_semantic": 89.0,
+  "total_violations": 15785,
+  "pct_violations_semantic": 99.3,
+  "unique_templates": 6356
+}

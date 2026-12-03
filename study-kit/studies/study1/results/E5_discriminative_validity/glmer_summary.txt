@@ -1,0 +1,29 @@
+Generalized linear mixed model fit by maximum likelihood (Laplace
+  Approximation) [glmerMod]
+ Family: binomial  ( logit )
+Formula: outcome ~ corpus + (1 | cluster)
+   Data: d
+Control: glmerControl(optimizer = "bobyqa")
+
+      AIC       BIC    logLik -2*log(L)  df.resid 
+  10010.0   10033.7   -5002.0   10004.0     20043 
+
+Scaled residuals: 
+    Min      1Q  Median      3Q     Max 
+-1.9247 -0.2720  0.0022  0.0022 10.3791 
+
+Random effects:
+ Groups  Name        Variance Std.Dev.
+ cluster (Intercept) 1854     43.06   
+Number of obs: 20046, groups:  cluster, 11688
+
+Fixed effects:
+            Estimate Std. Error z value Pr(>|z|)   
+(Intercept)  -12.414      7.684  -1.616  0.10617   
+corpusagent   24.658      7.776   3.171  0.00152 **
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Correlation of Fixed Effects:
+            (Intr)
+corpusagent -0.988

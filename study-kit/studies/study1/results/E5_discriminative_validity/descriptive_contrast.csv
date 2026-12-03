@@ -1,0 +1,6 @@
+stratum,units,semantic_nonscope_rate
+agent_trace,11654,0.89
+circe_generated,1221,0.76
+darwin_hand_written,146,0.2192
+dbplyr_runtime,4768,0.0961
+hades_hand_written,2257,0.1148

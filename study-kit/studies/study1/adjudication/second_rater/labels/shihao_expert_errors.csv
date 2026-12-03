@@ -1,0 +1,12 @@
+item_id,label,confidence,evidence,rater,saved_at
+P001,out_of_scope,high,error in the placeholder when deriving,shihao,2026-09-09T18:22:48
+P002,true_positive,high,Column 'concept_class' does not exist in table 'concept'.,shihao,2026-09-09T18:22:56
+P003,true_positive,high,"It's a comparison against the four-character string NULL, which is an ordinary valid equality test , and the query does use IS NULL properly, twice, right there in the same predicates.",shihao,2026-09-09T18:23:36
+P004,true_positive,high,real error,shihao,2026-09-09T18:24:17
+P005,false_positive,high,there is explicit join,shihao,2026-09-09T18:25:38
+P006,true_positive,high,visit_detail and visit_occurrence are both referenced but not linked via visit_occurrence_id. Join on visit_detail.visit_occurrence_id = visit_occurrence.visit_occurrence_id,shihao,2026-09-09T18:25:57
+P007,true_positive,high,Incompatible JOIN keys: 'care_site_id' = 'concept_id'. These columns represent different entities and should not be joined.,shihao,2026-09-09T18:26:19
+P008,true_positive,high,"real error, we are comparing varchar(20) against integers",shihao,2026-09-09T18:27:35
+P009,false_positive,high,"Inside q01, standard_concept is redefined: the raw 'S'/'C'/NULL values are mapped to 'standard'/'classification'/'non-standard', and the CASE result is aliased back to standard_concept, shadowing the original.",shihao,2026-09-09T18:28:28
+P010,true_positive,high,"c.cost_event_id used in a JOIN/WHERE without a cost_domain_id filter. cost_event_id is a polymorphic FK; without restricting cost_domain_id, the join either matches nothing or matches by coincidence.",shihao,2026-09-09T18:28:54
+P011,false_positive,high,"subject_id_origin isn't a foreign key to some other entity. It's a verbatim copy of cohort.subject_id, and subject_id in a cohort table is a person_id by CDM definition. So ""...1"".subject_id_origin = person.person_id is joining person_id to person_id. The alias exists to preserve the original value through downstream transformations that overwrite subject_id.",shihao,2026-09-09T18:30:01

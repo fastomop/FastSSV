@@ -1,0 +1,23 @@
+{
+  "date": "2026-08-25T10:22:26",
+  "endpoint": "mimic",
+  "dsn_host": "DB_HOST:5433/mimic_iv",
+  "cdm_source": [
+    "MIMIC IV",
+    "5.3.1",
+    "v5.0 27-AUG-25"
+  ],
+  "row_estimates": {
+    "person": 364627,
+    "drug_exposure": 20350148,
+    "condition_occurrence": 5329213,
+    "observation_period": 318265,
+    "concept": 9902011
+  },
+  "statement_timeout_ms": 60000,
+  "instances": [],
+  "n_gold_questions": 562,
+  "n_usable": 285,
+  "n_excluded": 277,
+  "rl_dataset_sha256": "dbde271aad7798d5a93ccd52bb23573465440f430eda8a068da057777ccf9f03"
+}

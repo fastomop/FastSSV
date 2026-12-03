@@ -1,0 +1,64 @@
+{
+  "date": "2026-08-24T16:19:16",
+  "K": 5,
+  "drop_frac": 0.3,
+  "seed0": 20260901,
+  "person_tables": [
+    "visit_detail",
+    "condition_era",
+    "dose_era",
+    "drug_era",
+    "episode",
+    "note",
+    "specimen",
+    "payer_plan_period",
+    "measurement",
+    "observation",
+    "procedure_occurrence",
+    "device_exposure",
+    "drug_exposure",
+    "condition_occurrence",
+    "death",
+    "visit_occurrence",
+    "observation_period",
+    "person"
+  ],
+  "counts": {
+    "s2_base": {
+      "person": 27,
+      "drug_exposure": 663
+    },
+    "s2_inst_1": {
+      "person": 18,
+      "drug_exposure": 438
+    },
+    "s2_inst_2": {
+      "person": 18,
+      "drug_exposure": 365
+    },
+    "s2_inst_3": {
+      "person": 18,
+      "drug_exposure": 621
+    },
+    "s2_inst_4": {
+      "person": 18,
+      "drug_exposure": 435
+    },
+    "s2_inst_5": {
+      "person": 18,
+      "drug_exposure": 426
+    }
+  },
+  "pg_dump_sha256": {
+    "s2_base": "92959a16c8fea1577a9040fdb3be76da357b33ebfcf64c4eaf2a7ff5993696ef",
+    "s2_inst_1": "9c03465223ebb10c694e2f9a7e34252d98fa9ceab0d907693b3f8290a58f0c16",
+    "s2_inst_2": "cca1fe3ff8f7e683ae7b728f92d4a596204c61d09b20177360f973e9998f34c4",
+    "s2_inst_3": "d4577fc601f02880955a86f5ecd18d2ae671d40e357f10cbe53535f535adbf6f",
+    "s2_inst_4": "ed7e9a69455ffb3ba07fb4e9a27a2b37a9a5a24711009c94855bf1428e57e482",
+    "s2_inst_5": "c53951bf3bf0e5a603dbff0a1587d003b9c29181ceebb5691d8e8ad984dbac6c"
+  },
+  "n_gold_questions": 562,
+  "n_usable": 523,
+  "n_excluded": 39,
+  "rl_dataset_sha256": "dbde271aad7798d5a93ccd52bb23573465440f430eda8a068da057777ccf9f03"
+}

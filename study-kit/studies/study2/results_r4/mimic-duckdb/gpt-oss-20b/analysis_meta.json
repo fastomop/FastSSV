@@ -1,0 +1,243 @@
+{
+  "date": "2026-11-14T02:12:34",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.11",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+  "command": "studies/study2/analyze_study2.py studies/study2/results_r4/mimic-duckdb/gpt-oss-20b/records.jsonl",
+  "inputs": {
+    "studies/study2/results_r4/mimic-duckdb/gpt-oss-20b/records.jsonl": "5cd2ae8fb4ed93860cd8b6e68c4eb07af55ae86e9fac8fdeca81b2ae4ed14294",
+    "<repo>/studies/study2/gold_results_mimic_duckdb.json": "5817c5b82a9497f0139e75f6ffa46967786f20ba56a3bc8e91a261c01b998483"
+  },
+  "study": "S2_analysis",
+  "endpoint": "mimic-duckdb",
+  "records": "studies/study2/results_r4/mimic-duckdb/gpt-oss-20b/records.jsonl",
+  "n_questions": 285,
+  "n_clusters": 45,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.7824561403508772,
+      "correct_base": 0.7824561403508772,
+      "executes": 0.8771929824561403,
+      "silent_wrong": 0.09473684210526316,
+      "mean_rounds": 0.0,
+      "final_failures": 35,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.8315789473684211,
+      "correct_base": 0.8315789473684211,
+      "executes": 0.9894736842105263,
+      "silent_wrong": 0.15789473684210525,
+      "mean_rounds": 0.15789473684210525,
+      "final_failures": 3,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 9,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2": {
+      "correct_all": 0.8421052631578947,
+      "correct_base": 0.8421052631578947,
+      "executes": 0.9578947368421052,
+      "silent_wrong": 0.11578947368421053,
+      "mean_rounds": 0.15087719298245614,
+      "final_failures": 12,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.8596491228070176,
+      "correct_base": 0.8596491228070176,
+      "executes": 0.9929824561403509,
+      "silent_wrong": 0.13333333333333333,
+      "mean_rounds": 0.18596491228070175,
+      "final_failures": 2,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 3,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2e": {
+      "correct_all": 0.8245614035087719,
+      "correct_base": 0.8245614035087719,
+      "executes": 0.9543859649122807,
+      "silent_wrong": 0.12982456140350876,
+      "mean_rounds": 0.08771929824561403,
+      "final_failures": 13,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2E": {
+      "correct_all": 0.8245614035087719,
+      "correct_base": 0.8245614035087719,
+      "executes": 0.9578947368421052,
+      "silent_wrong": 0.13333333333333333,
+      "mean_rounds": 0.08421052631578947,
+      "final_failures": 12,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A4": {
+      "correct_all": 0.8385964912280702,
+      "correct_base": 0.8385964912280702,
+      "executes": 0.9894736842105263,
+      "silent_wrong": 0.15087719298245614,
+      "mean_rounds": 0.13333333333333333,
+      "final_failures": 3,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 4,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A2-A1": {
+      "status": "confirmatory",
+      "rd": 0.010526315789473684,
+      "ci": [
+        -0.021406727828746176,
+        0.04807692307692308
+      ],
+      "b": 9,
+      "c": 6,
+      "mde": 0.03800000000000003
+    },
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.028070175438596492,
+      "ci": [
+        -0.004878048780487805,
+        0.07296137339055794
+      ],
+      "b": 10,
+      "c": 2,
+      "mde": 0.03400000000000002
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.04912280701754386,
+      "ci": [
+        0.026845637583892617,
+        0.08298755186721991
+      ],
+      "b": 14,
+      "c": 0,
+      "mde": 0.037000000000000026
+    },
+    "A2-A0": {
+      "status": "exploratory",
+      "rd": 0.05964912280701754,
+      "ci": [
+        0.024844720496894408,
+        0.1037037037037037
+      ],
+      "b": 17,
+      "c": 0,
+      "mde": 0.04050000000000003
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.07719298245614035,
+      "ci": [
+        0.03597122302158273,
+        0.12937062937062938
+      ],
+      "b": 22,
+      "c": 0,
+      "mde": 0.046000000000000034
+    },
+    "A2e-A0": {
+      "status": "exploratory",
+      "rd": 0.042105263157894736,
+      "ci": [
+        0.019169329073482427,
+        0.07394366197183098
+      ],
+      "b": 12,
+      "c": 0,
+      "mde": 0.03400000000000002
+    },
+    "A2E-A1": {
+      "status": "exploratory",
+      "rd": -0.007017543859649123,
+      "ci": [
+        -0.02875399361022364,
+        0.013422818791946308
+      ],
+      "b": 4,
+      "c": 6,
+      "mde": 0.031000000000000024
+    },
+    "A4-A1": {
+      "status": "exploratory",
+      "rd": 0.007017543859649123,
+      "ci": [
+        -0.011152416356877323,
+        0.028708133971291867
+      ],
+      "b": 5,
+      "c": 3,
+      "mde": 0.02800000000000002
+    },
+    "A4-A0": {
+      "status": "exploratory",
+      "rd": 0.056140350877192984,
+      "ci": [
+        0.026785714285714284,
+        0.09606986899563319
+      ],
+      "b": 16,
+      "c": 0,
+      "mde": 0.03950000000000003
+    }
+  },
+  "detection": {
+    "cells": {
+      "crash": {
+        "n": 35,
+        "error_tier": 24,
+        "any_finding": 25
+      },
+      "silent-wrong": {
+        "n": 27,
+        "error_tier": 0,
+        "any_finding": 2
+      },
+      "correct": {
+        "n": 223,
+        "error_tier": 0,
+        "any_finding": 13
+      }
+    },
+    "sensitivity_wrong": 0.3870967741935484,
+    "sensitivity_silent_wrong": 0.0,
+    "specificity_correct": 1.0,
+    "trigger_mismatch": [
+      0,
+      285
+    ]
+  }
+}

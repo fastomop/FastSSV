@@ -9,7 +9,26 @@ between minor versions.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
+The rule set is rebuilt: 157 rules become 85 (34 ERROR, 51 WARNING), each derived from a
+cited CDM, vocabulary or OHDSI source, and verdicts no longer depend on the SQL dialect.
+Rule ids were renamed, merged and retired, so this is a breaking release for consumers
+that key on `rule_id`; the tables below give every old-to-new mapping.
+
 ### Added
+
+- **`CITATION.cff` and a "Paper and study versions" section in the README.** The
+  repository now says how to cite the software and which tags are the versions
+  evaluated in the paper (`study1`, 157 rules; `study-r4`, 85 rules), with a link to
+  the study kit.
+
+- **The study kit, in `study-kit/`.** The corpora, protocols, labelled adjudication
+  sheets, annotation tools, Study 2 harness and analysis code behind the paper are now
+  in the repository. The folder is excluded from linting and the pre-commit hooks, is
+  not part of the installed package, and omits MIMIC-IV-derived rows and the bulky
+  per-statement outputs that the runners regenerate.
+
 
 - **`domain_specific.event_rows_counted_as_persons` (WARNING) replaces the
   three cardinality rules.** It fires when a SELECT's own FROM/JOIN list reads

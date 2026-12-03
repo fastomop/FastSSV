@@ -1,0 +1,61 @@
+item_id,label,confidence,evidence,rater,saved_at
+W001,advisory_appropriate,high,,niko,2026-10-07T13:52:00
+W002,false_observation,low,strata observation wise counts person wise,niko,2026-10-07T13:56:56
+W003,advisory_appropriate,high,,niko,2026-10-07T13:57:17
+W004,advisory_appropriate,high,,niko,2026-10-07T13:58:08
+W005,advisory_appropriate,high,,niko,2026-10-07T13:59:19
+W006,advisory_appropriate,high,,niko,2026-10-07T14:01:43
+W007,advisory_appropriate,high,,niko,2026-10-07T14:02:07
+W008,advisory_appropriate,high,,niko,2026-10-07T14:03:14
+W009,advisory_appropriate,high,,niko,2026-10-07T14:03:39
+W010,advisory_appropriate,high,,niko,2026-10-07T14:03:59
+W011,advisory_appropriate,high,subject_id only renamed person_id,niko,2026-10-07T14:05:19
+W012,advisory_appropriate,high,,niko,2026-10-07T14:06:12
+W013,advisory_appropriate,high,,niko,2026-10-07T14:07:27
+W014,advisory_appropriate,high,,niko,2026-10-07T14:08:56
+W015,advisory_appropriate,high,,niko,2026-10-07T14:09:16
+W016,advisory_appropriate,high,,niko,2026-10-07T14:11:16
+W017,advisory_appropriate,high,,niko,2026-10-07T14:12:19
+W018,advisory_appropriate,high,,niko,2026-10-07T16:03:15
+W019,advisory_appropriate,high,,niko,2026-10-07T16:03:34
+W020,advisory_appropriate,low,,niko,2026-10-07T16:04:26
+W021,advisory_appropriate,high,"correct at warning scale, these are SQLrender placeholders which will resolve at runtime",niko,2026-10-07T16:05:12
+W022,false_observation,high,"for fewer qualifying values, the report simply shows fewer rows",niko,2026-10-07T16:09:51
+W023,false_observation,high,,niko,2026-10-07T16:12:24
+W024,advisory_appropriate,high,,niko,2026-10-07T16:12:58
+W025,false_observation,high,% matching on ICD code granularity probably for concept set generation probably not cleanest solution but valid,niko,2026-10-07T16:14:25
+W026,advisory_appropriate,high,,niko,2026-10-07T16:15:02
+W027,advisory_appropriate,high,,niko,2026-10-07T16:16:23
+W028,false_observation,low,IS NULL permitted as not aggregating,niko,2026-10-07T16:24:45
+W029,advisory_appropriate,high,,niko,2026-10-07T16:25:07
+W030,advisory_appropriate,high,,niko,2026-10-07T16:25:59
+W031,advisory_appropriate,high,,niko,2026-10-07T16:26:22
+W032,advisory_appropriate,high,,niko,2026-10-07T16:27:46
+W033,advisory_appropriate,high,,niko,2026-10-07T16:28:09
+W034,advisory_appropriate,high,,niko,2026-10-07T16:28:58
+W035,advisory_appropriate,high,,niko,2026-10-07T16:29:14
+W036,advisory_appropriate,high,,niko,2026-10-07T16:29:59
+W037,advisory_appropriate,high,,niko,2026-10-07T16:30:43
+W038,advisory_appropriate,high,,niko,2026-10-07T16:31:16
+W039,false_observation,high,"nested, person_id selected at ground level from specific table",niko,2026-10-07T16:35:16
+W040,advisory_appropriate,high,,niko,2026-10-07T16:35:33
+W041,advisory_appropriate,high,,niko,2026-10-07T16:35:50
+W042,advisory_appropriate,high,,niko,2026-10-07T16:36:18
+W043,advisory_appropriate,high,,niko,2026-10-07T16:36:46
+W044,advisory_appropriate,high,,niko,2026-10-07T16:37:03
+W045,out_of_scope,high,,niko,2026-10-07T16:37:58
+W046,false_observation,high,"rule should work out the left and right sides by alias, not by table name",niko,2026-10-07T16:41:06
+W047,advisory_appropriate,high,,niko,2026-10-07T16:41:24
+W048,advisory_appropriate,high,,niko,2026-10-07T16:41:34
+W049,advisory_appropriate,high,,niko,2026-10-07T16:41:59
+W050,advisory_appropriate,high,,niko,2026-10-07T16:42:28
+W051,false_observation,low,deduplication happens on drug_exposure table already but might be still worth a look,niko,2026-10-07T16:44:01
+W052,advisory_appropriate,high,,niko,2026-10-07T16:44:40
+W053,advisory_appropriate,high,,niko,2026-10-07T16:45:04
+W054,advisory_appropriate,high,,niko,2026-10-07T16:45:23
+W055,advisory_appropriate,high,,niko,2026-10-07T16:45:30
+W056,advisory_appropriate,high,,niko,2026-10-07T16:46:48
+W057,advisory_appropriate,high,,niko,2026-10-07T16:47:02
+W058,advisory_appropriate,high,,niko,2026-10-07T16:49:01
+W059,advisory_appropriate,high,,niko,2026-10-07T16:49:31
+W060,advisory_appropriate,high,,niko,2026-10-07T16:49:32

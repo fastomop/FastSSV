@@ -1,0 +1,11 @@
+item_id,label,confidence,evidence,rater,saved_at
+P002a,out_of_scope,high,target.cohort name exists in CohortGenerator created target table; not standard OMOP though,niko,2026-10-11T15:37:57
+P002b,true_positive,high,,niko,2026-10-11T15:38:33
+U01,true_positive,high,,niko,2026-10-11T15:40:58
+U02,true_positive,high,,niko,2026-10-11T15:41:19
+U03,true_positive,high,,niko,2026-10-11T15:41:42
+U04,out_of_scope,high,"CASE CAST transformation to descriptive labels, not standard OHDSI framing but due to pipeline rather than true misuse.",niko,2026-10-11T15:47:31
+U05,out_of_scope,high,"CASE CAST transformation to descriptive labels, not standard OHDSI framing but due to pipeline rather than true misuse.",niko,2026-10-11T15:48:06
+U06,true_positive,high,"CASE CAST transformation to descriptive labels, not standard OHDSI framing but due to pipeline rather than true misuse.",niko,2026-10-11T15:48:10
+U07,true_positive,high,,niko,2026-10-11T15:48:35
+U08,true_positive,high,,niko,2026-10-11T15:48:53

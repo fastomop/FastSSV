@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use FastSSV, please cite the software and the paper below."
+type: software
+title: "FastSSV: Fast Semantic Static Validator for OMOP CDM SQL"
+version: 0.4.0
+date-released: "2026-12-02"
+license: Apache-2.0
+repository-code: "https://github.com/fastomop/fastSSV"
+url: "https://fastomop.github.io/fastssv/"
+keywords:
+  - OMOP Common Data Model
+  - OHDSI
+  - SQL
+  - static analysis
+  - semantic validation
+authors:
+  - family-names: Shenzhang
+    given-names: Shihao
+    orcid: "https://orcid.org/0009-0007-0785-3486"
+  - family-names: Möller-Grell
+    given-names: Niko
+    orcid: "https://orcid.org/0009-0005-2461-9187"
+  - family-names: Dobson
+    given-names: Richard JB
+    orcid: "https://orcid.org/0000-0003-4224-9245"
+  - family-names: Chandrabalan
+    given-names: Vishnu Vardhan
+    orcid: "https://orcid.org/0000-0002-2687-1096"
+preferred-citation:
+  type: unpublished
+  title: "FastSSV: Deterministic Semantic Validation of Agent-Generated OMOP SQL"
+  year: 2026
+  status: submitted
+  notes: "Manuscript submitted for publication."
+  authors:
+    - family-names: Shenzhang
+      given-names: Shihao
+    - family-names: Möller-Grell
+      given-names: Niko
+    - family-names: Dobson
+      given-names: Richard JB
+    - family-names: Chandrabalan
+      given-names: Vishnu Vardhan

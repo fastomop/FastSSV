@@ -1,0 +1,48 @@
+{
+  "date": "2026-08-25T10:38:15",
+  "endpoint": "synthea-remote",
+  "dsn_host": "DB_HOST:5432/s2_synthea",
+  "template": "omop",
+  "cdm_source": [
+    "dbt-synthea",
+    "5.4",
+    "v5.0 29-FEB-24"
+  ],
+  "n_concept": 9922358,
+  "K": 5,
+  "drop_frac": 0.3,
+  "seed0": 20260901,
+  "person_tables": [
+    "visit_detail",
+    "condition_era",
+    "dose_era",
+    "drug_era",
+    "episode",
+    "note",
+    "specimen",
+    "payer_plan_period",
+    "measurement",
+    "observation",
+    "procedure_occurrence",
+    "device_exposure",
+    "drug_exposure",
+    "condition_occurrence",
+    "death",
+    "visit_occurrence",
+    "observation_period",
+    "person"
+  ],
+  "instances": {
+    "base": "public",
+    "inst_1": "inst_1, public",
+    "inst_2": "inst_2, public",
+    "inst_3": "inst_3, public",
+    "inst_4": "inst_4, public",
+    "inst_5": "inst_5, public"
+  },
+  "statement_timeout_ms": 30000,
+  "n_gold_questions": 562,
+  "n_usable": 544,
+  "n_excluded": 18,
+  "rl_dataset_sha256": "dbde271aad7798d5a93ccd52bb23573465440f430eda8a068da057777ccf9f03"
+}

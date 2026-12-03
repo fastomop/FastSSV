@@ -1,0 +1,61 @@
+item_id,label,confidence,evidence,rater,saved_at
+W001,false_observation,high,"date predicate is a modulo guard for the 1900-01-01 epoch, not a temporal constraint; query is a cross-domain DQ histogram with no person-level logic, so observation_period anchoring is inapplicable.",shihao,2026-09-09T18:31:46
+W002,false_observation,high,"COUNT(DISTINCT p.person_id) with GROUP BY over all four strata, measure is already person-level, not row-level.",shihao,2026-09-09T18:31:55
+W003,advisory_appropriate,high,"alias shadows CDM table name, no qualified references exist in the block, so effect is purely cosmetic, warning severity is correct.",shihao,2026-09-09T18:32:08
+W004,underclaimed,high,"concept_class is a lookup keyed on concept_class_id, joining via concept_class_concept_id yields NULL concept_class_name for all but a few hundred rows; silent failure.",shihao,2026-09-09T18:32:49
+W005,false_observation,high,"date_max_age_65 feeds date_max_age_64 in the outer block; identical expressions are intentional age-band boundary scaffolding, not duplication.",shihao,2026-09-09T18:33:08
+W006,false_observation,high,"output is COUNT(*) over relationship rows themselves; one-to-many mapping is the quantity being measured, so DISTINCT would be incorrect.",shihao,2026-09-09T18:33:16
+W007,advisory_appropriate,high,currency rule valid but unproven for this dataset; cost_event_id joined without cost_domain_id filter is the material defect and was not flagged.,shihao,2026-09-09T18:33:25
+W008,false_observation,high,"each branch has a distinct cdm_table literal and is pre-aggregated by GROUP BY; no duplicate rows can exist, so UNION dedup is a no-op.",shihao,2026-09-09T18:33:37
+W009,false_observation,high,"Achilles 226 record-count profile; COUNT(*) over all rows is the intended measure, and dedup would suppress the DQ signal the analysis exists to detect.",shihao,2026-09-09T18:33:51
+W010,advisory_appropriate,high,concept_name is neither unique across vocabularies nor stable across releases; parameterised template makes the fragility structural.,shihao,2026-09-09T18:34:06
+W011,false_observation,high,INNER JOIN observation_period ON LHS.subject_id = observation_period.person_id; subject_id is person_id renamed in both UNION ALL branches.,shihao,2026-09-09T18:34:20
+W012,false_observation,high,OMOP concept IDs are globally unique across domains; domain_id is an attribute of the concept.,shihao,2026-09-09T18:34:42
+W013,advisory_appropriate,low,"LIKE patterns exclude structural grouper nodes, not enumerable concepts.",shihao,2026-09-09T18:34:55
+W014,advisory_appropriate,high,compact literal parses in Postgres/SQL Server but fails or nulls in BigQuery/Spark; real portability concern for multi-dialect execution,shihao,2026-09-09T18:35:13
+W015,advisory_appropriate,high,"currency rule valid but unverified for this dataset, duplicate of prior finding on identical SQL.",shihao,2026-09-09T18:35:56
+W016,advisory_appropriate,low,"t2 is an existence filter (its MIN is discarded), so LEFT JOIN would alter cohort semantics rather than fix a bug.",shihao,2026-09-09T18:37:52
+W017,advisory_appropriate,low,"no visit_concept_id filter is present, finding quotes an expression (visit_end_date) absent from the SQL.",shihao,2026-09-09T18:39:04
+W018,false_observation,high,"concept_ancestor contains only standard concepts by construction, and condition_concept_id is standard by CDM convention.",shihao,2026-09-09T18:39:29
+W019,advisory_appropriate,low,Add AND c.vocabulary_id = 'SNOMED'.,shihao,2026-09-09T18:40:42
+W020,out_of_scope,high,error from the derivation,shihao,2026-09-09T18:41:01
+W021,out_of_scope,high,"same, error when deriving the query.",shihao,2026-09-09T18:41:16
+W022,false_observation,high,"LIMIT returns fewer rows without error, so the stated failure mode doesn't exist.",shihao,2026-09-09T18:41:31
+W023,false_observation,high,"all six joins are explicit LEFT JOINs; COALESCE(visit_concept_id, 0) deliberately buckets unlinked records. No WHERE clause exists to demote the outer join.",shihao,2026-09-09T18:42:06
+W024,false_observation,high,sort_date drives the ROW_NUMBER window; start_date flows to output and OP predicates.,shihao,2026-09-09T18:42:36
+W025,false_observation,high,"subquery is in IN (...), a set-valued context, all standard mappings are consumed. No scalar subquery exists in the query.",shihao,2026-09-09T18:43:08
+W026,false_observation,high,"Year-subtraction is the documented convention, required for cross-site comparability.",shihao,2026-09-09T18:43:36
+W027,false_observation,high,visit branch has visit_start_date >= observation_period_start_date AND <= observation_period_end_date in the ON clause; all six branches identical.,shihao,2026-09-09T18:43:56
+W028,false_observation,high,"value_as_number used only in an IS NULL test inside a CASE; the SUM aggregates 1/0 flags, not measured values. Units are irrelevant to a null-count.",shihao,2026-09-09T18:44:50
+W029,advisory_appropriate,high,"warning is true (heap order undefined; synchronize_seqscans makes it observable), but the query is a structure-probe where any-row semantics is intended.",shihao,2026-09-09T18:45:17
+W030,false_observation,high,1:N join makes person_id non-unique in the result; DISTINCT is required given the join,shihao,2026-09-09T18:45:48
+W031,advisory_appropriate,high,"DISTINCT applied pre-join, directly on person where person_id is PK, genuinely redundant. Contrast with prior finding where a 1:N join preceded the DISTINCT.",shihao,2026-09-09T18:46:06
+W032,false_observation,high,"subject_id is person_id AS subject_id two levels up; CDM cohort-table convention defines subject_id as person_id for person cohorts, second finding on this join, contradicting the first.",shihao,2026-09-09T18:47:05
+W033,false_observation,high,"branch filters admitted_from_concept_id = 0; proposed grouping is by a constant and the concept join yields only ""No matching concept"". Grouping by source value is the analysis' purpose.",shihao,2026-09-09T18:48:13
+W034,false_observation,high,"no DATEDIFF present; drug_exposure_end_date used in no expression; v5.4 declares the column NOT NULL so the NULL case is non-conformant data, not expected input. Actual defect is the dropped operand in days_exposed.",shihao,2026-09-09T18:48:27
+W035,false_observation,high,COALESCE risks fabricating violations. Column is also NOT NULL in v5.4.,shihao,2026-09-09T18:49:17
+W036,advisory_appropriate,high,"integer column vs string literal, compile-time error on BigQuery.",shihao,2026-09-09T18:49:55
+W037,false_observation,high,"'N'/'N' is a valid documented state (continuous covariate, missing != zero)",shihao,2026-09-09T18:50:45
+W038,advisory_appropriate,high,currency rule valid but unverified. NULL copays silently drop rows via the > 0 predicate; cost_domain_id still absent (3rd unflagged instance).,shihao,2026-09-09T18:51:53
+W039,false_observation,high,unqualified person_id sits in single-relation scopes (each derived table exposes one column); all multi-table scopes qualify every reference.,shihao,2026-09-09T18:52:58
+W040,false_observation,high,"Maps to targets are standard by vocabulary construction; with both invalid_reason filters present, the proposed predicate is a no-op on a conformant build.",shihao,2026-09-09T18:53:18
+W041,advisory_appropriate,high,"month-name literals are session-locale-dependent (SQL Server language setting, Oracle NLS) and unparseable on BigQuery/Spark. Spark nulls silently, yielding 0 persons with no error",shihao,2026-09-09T18:54:05
+W042,false_observation,high,cost_domain_id = CAST('Drug' AS TEXT) present in WHERE; paid_dispensing_fee not present in query; CAST wrapper likely defeated literal pattern match.,shihao,2026-09-09T18:54:46
+W043,advisory_appropriate,high,dot-pattern excludes most stock vocabularies but custom/local vocabs with mappings remain a path; no standard-only structure downstream to absorb colliders as in the concept_ancestor case.,shihao,2026-09-09T18:54:59
+W044,false_observation,high,"output is keyed per source concept with no cross-layer aggregation, so the described mixing cannot occur.",shihao,2026-09-09T18:55:26
+W045,false_observation,high,"LIMIT 0, schema template, zero rows materialised; identical literals type two distinct DATE columns; same SELECT duplicates 0 across two aliases unflagged.",shihao,2026-09-09T18:56:29
+W046,false_observation,high,"t is the left/preserved table, the right-table filter is already in ON per the rule's own remedy; NULL-extended rows are the censored subjects the analysis requires.",shihao,2026-09-09T18:57:11
+W047,false_observation,high,self-row overlap is absorbed by UNION + DISTINCT before output; branch asymmetry on invalid_reason shows the explicit branch is intentionally distinct.,shihao,2026-09-09T18:57:58
+W048,false_observation,high,"single relation, no join, so no cross-product is possible",shihao,2026-09-09T18:58:30
+W049,false_observation,high,concept IDs are globally unique; symptom concept sets span Condition and Observation domains by design; GROUP BY already collapses any cross-branch collision.,shihao,2026-09-09T18:58:42
+W050,advisory_appropriate,high,demotion is real (WHERE on nullable side) but implements the Circe provider-specialty attribute.,shihao,2026-09-09T18:59:35
+W051,false_observation,high,"aggregate input is SELECT DISTINCT person_id, concept_id, ...; doi_persons is distinct on person_id so the LEFT JOIN is 1:1, and COUNT(*) is a distinct-person count by construction.",shihao,2026-09-09T19:00:14
+W052,false_observation,high,"concept 0 is the ""No matching concept"" sentinel with no hierarchy so descendant set is empty by construction.",shihao,2026-09-09T19:02:19
+W053,advisory_appropriate,high,code-only match on an all-numeric SNOMED code; collider exposure limited to standard concepts via concept_ancestor membership.,shihao,2026-09-09T19:02:35
+W054,false_observation,high,concept_id join is unique without domain; CDM domain-routing makes the filter a conformance no-op (and all listed codes are Procedure-domain).,shihao,2026-09-09T19:03:03
+W055,false_observation,high,person-level CASE fallback proves preservation is intended; counterexample row survives WHERE but not INNER JOIN.,shihao,2026-09-09T19:04:02
+W056,false_observation,high,start = end constructs zero-duration annual index events (Circe fixed-date criterion),shihao,2026-09-09T19:04:37
+W057,advisory_appropriate,high,polymorphic cost_event_id join lacks domain discriminator.,shihao,2026-09-09T19:05:45
+W058,false_observation,high,"concept IDs globally unique, domain recoverable via concept join",shihao,2026-09-09T19:06:22
+W059,advisory_appropriate,high,"query's own WHERE COALESCEs visit_end_date, establishing NULLs as anticipated; unguarded arithmetic then yields NULL count_value rows that inflate total and collapse upper percentiles to max_value once NULL share exceeds 1−p.",shihao,2026-09-09T19:06:58
+W060,false_observation,high,constant-false predicate,shihao,2026-09-09T19:07:34

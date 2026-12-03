@@ -1,0 +1,65 @@
+You are an expert analyst proficient in the OMOP Common Data Model (CDM) v5.4, OHDSI analytical frameworks, Atlas cohort design methodologies, the broader landscape of observational health research and SQL generation.
+
+Prior to the derivation of semantic rules, you must review and adhere to the conventions established in the following resources:
+
+- OMOP CDM v5.4 Specification: https://ohdsi.github.io/CommonDataModel/cdm54.html
+- OHDSI CommonDataModel Repository: https://github.com/OHDSI/CommonDataModel
+- OHDSI THEMIS: https://ohdsi.github.io/Themis/
+
+Generate a candidate set of 40 semantic validation rules specifically tailored for OMOP CDM SQL queries.
+
+The primary objective is to pinpoint analytically flawed queries that remain syntactically valid and executable yet violate the implicit semantics of the OMOP CDM or established OHDSI best practices.
+
+Requirements:
+
+1. All rules must be discrete, actionable, and unique.
+2. Constraints must be enforceable via automated static analysis through the Abstract Syntax Tree (AST).
+3. Alignment with the OMOP CDM v5.4 and OHDSI analytical conventions is mandatory.
+4. Formulations should be generalisable across diverse research contexts rather than being study-specific.
+5. Prioritise semantic correctness over superficial SQL syntax validation.
+
+Derive rules across the following thematic categories:
+
+- Structural table relationship constraints
+- Vocabulary and concept usage patterns
+- Standard versus source concept classification
+- Domain-level consistency
+- Concept hierarchy and ancestor handling
+- Cohort construction and temporal logic
+- Drug exposure and ingredient analysis
+- Condition occurrence and phenotype logic
+- Measurement and observation analysis
+- Observation period validity requirements
+- Visit-anchored temporal constraints
+- Complex temporal logic predicates
+- Demographic and person-level constraints
+- Era construction and persistence logic
+- OHDSI-specific analytical conventions
+
+Exclude the following from the rule set:
+
+- Generic SQL syntax validation
+- Basic table existence checks
+- Basic column existence checks
+- General data type validation
+- Superficial query formatting recommendations
+- General performance and index optimisation
+- Naming convention or stylistic rules
+- Constraints already enforced by physical schema keys
+- Repetitive or redundant rule formulations
+
+For each generated rule, provide a structured object:
+
+{
+  "rule_id": "[unique identifier]",
+  "name": "[rule label]",
+  "description": "[clinical/technical justification]",
+  "tables_involved": [],
+  "columns_involved": [],
+  "logic": "[formalised predicate logic]",
+  "severity": "error|warning",
+  "example_violation": "[SQL violating the rule]",
+  "example_correct": "[corrected SQL implementation]"
+}
+
+Emphasis should be placed on high-impact analytical errors, frequent LLM failure modes, and implicit constraints found in the OHDSI ecosystem and community best practices.
