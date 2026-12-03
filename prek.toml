@@ -1,4 +1,4 @@
-exclude = '^(site|output|temp|deploy|\.venv|\.coverage)'
+exclude = '^(site|output|temp|deploy|study-kit|\.venv|\.coverage)'
 
 [[repos]]
 repo = "https://github.com/pre-commit/pre-commit-hooks"

@@ -61,7 +61,7 @@ output/
 temp/
 
 # Local working notes / implementation planning (not distributed)
-tasks/
+/tasks/
 
 # Local utility scripts (not distributed)
 scripts/
@@ -69,9 +69,10 @@ scripts/
 # MkDocs build output
 site/
 
-# Local-only experiment materials (kept off GitHub)
-experiments/
-studies/
+# Local-only experiment materials (kept off GitHub). The working `studies/` folder holds
+# database hosts, logins and data-use-restricted files; `study-kit/` is its public copy.
+/experiments/
+/studies/
 
 # Study reproduction kits: raw per-statement reports are bulky and rebuildable
 # (referenced by checksum from each run_meta.json); derived tables are tracked.

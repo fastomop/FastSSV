@@ -1,0 +1,7 @@
+mutator,files,any_finding_rate
+age_arithmetic,4,1.0
+concept_swap,172,1.0
+datetime_literal,2,1.0
+join_key_break,262,1.0
+limit_no_order,2469,1.0
+vocab_insert,2503,0.9321

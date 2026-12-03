@@ -1,0 +1,2 @@
+OR_agent_vs_expert 30.5582 CI95 [20.9233, 44.6298] p 4.55e-70
+random_intercept_sd 0.7306 n_obs 20046 n_clusters 11688

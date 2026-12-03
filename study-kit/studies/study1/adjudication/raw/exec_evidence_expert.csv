@@ -1,0 +1,21 @@
+id,rule_id,evidence
+P001/Characterization,data_quality.column_type_validation,not executed: not a SELECT (read-only evidence runs only)
+P009/CodelistGenerator,concept_standardization.standard_concept_value_validation,"exec[GiBleed]: OK, 7 rows"
+P009/CodelistGenerator,concept_standardization.standard_concept_value_validation,not executed: not a SELECT (read-only evidence runs only)
+P009/CodelistGenerator,concept_standardization.standard_concept_value_validation,not executed: not a SELECT (read-only evidence runs only)
+P005/DrugUtilisation,joins.drug_exposure_drug_strength_join_validation,not executable in Eunomia (missing object): Catalog Error: Table with name og_063_1787232984 does not exist!
+P006/FeatureExtraction,domain_specific.visit_detail_visit_occurrence_reference,not executed: not a SELECT (read-only evidence runs only)
+P002/FeatureExtraction,data_quality.schema_validation,not executed: not a SELECT (read-only evidence runs only)
+P002/FeatureExtraction,data_quality.schema_validation,not executed: not a SELECT (read-only evidence runs only)
+P002/FeatureExtraction,data_quality.schema_validation,not executed: not a SELECT (read-only evidence runs only)
+P007/QueryLibrary,anti_patterns.join_key_validation,"exec[GiBleed]: OK, 0 rows (silently-empty result)"
+P003/QueryLibrary,anti_patterns.null_comparison_operator,"exec[GiBleed]: OK, 80 rows"
+P008/QueryLibrary,data_quality.column_type_validation,not executable in Eunomia (missing object): Catalog Error: Scalar Function with name getdate does not exist!
+P008/QueryLibrary,data_quality.column_type_validation,not executable in Eunomia (missing object): Catalog Error: Scalar Function with name getdate does not exist!
+P008/QueryLibrary,data_quality.column_type_validation,not executable in Eunomia (missing object): Catalog Error: Scalar Function with name getdate does not exist!
+P010/QueryLibrary,domain_specific.cost_event_id_polymorphic_resolution,"exec[GiBleed]: OK, 0 rows (silently-empty result)"
+P010/QueryLibrary,domain_specific.cost_event_id_polymorphic_resolution,"exec[GiBleed]: OK, 0 rows (silently-empty result)"
+P010/QueryLibrary,domain_specific.cost_event_id_polymorphic_resolution,not executable in Eunomia (missing object): Catalog Error: Scalar Function with name isnull does not exist!
+P004/QueryLibrary,data_quality.incorrect_percentile_calculation,not executable in Eunomia (missing object): Catalog Error: Scalar Function with name dateadd does not exist!
+P004/QueryLibrary,data_quality.incorrect_percentile_calculation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""day"" not found in FROM clause!"
+P011/TreatmentPatterns,joins.person_id_join_validation,not executed: not a SELECT (read-only evidence runs only)

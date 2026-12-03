@@ -50,6 +50,9 @@ tests/                pytest (unit + api integration); rule tests in tests/test_
 docs/                 zensical source (zensical.toml at repo root)
 deploy/               Dockerfile + docker-compose for the API + MCP endpoint
 .github/workflows/    tests.yml, docs.yml, publish.yml
+study-kit/            study materials behind the paper (corpora, protocols, labels, harness);
+                      data and frozen scripts — excluded from ruff and the pre-commit hooks,
+                      not part of the package. Rebuilt from the private, gitignored `studies/`.
 .agents/              shared agent assets (skills, prompts) — see Cross-tool layout
 ```
 

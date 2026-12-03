@@ -1,0 +1,16 @@
+{
+ "U-048": "group_by_raw_vs_coalesced_projection",
+ "U-064": "group_by_raw_vs_coalesced_projection",
+ "U-065": "concept_code_used_as_concept_id",
+ "U-082": "vocabulary_filter_on_wrong_alias",
+ "U-086": "analysis_id_collision",
+ "U-090": "count_rows_not_persons",
+ "U-101": "wrong_concept_id_for_stated_intent",
+ "U-107": "group_by_raw_vs_coalesced_projection",
+ "U-119": "age_anchored_to_wrong_date",
+ "U-137": "wrong_concept_id_for_stated_intent",
+ "U-161": "unordered_pair_join_sequencing",
+ "U-197": "anti_patterns.concept_name_lookup",
+ "U-203": "unbounded_signed_interval",
+ "U-218": "temporal.date_diff_interval_comparison"
+}

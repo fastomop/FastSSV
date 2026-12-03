@@ -21,3 +21,4 @@ tasks
 scripts
 deploy/docker-compose.yml
 .DS_Store
+study-kit

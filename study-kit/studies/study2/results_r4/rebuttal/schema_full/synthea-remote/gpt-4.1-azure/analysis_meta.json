@@ -1,0 +1,160 @@
+{
+  "date": "2026-11-14T14:37:15",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results_r4/rebuttal/schema_full/synthea-remote/gpt-4.1-azure/records.jsonl",
+  "inputs": {
+    "studies/study2/results_r4/rebuttal/schema_full/synthea-remote/gpt-4.1-azure/records.jsonl": "0edb93a299c79453fe9ebc87a8453ff85be92b4eee387d50a6dbe0be291a123b",
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f"
+  },
+  "study": "S2_analysis",
+  "endpoint": "synthea-remote",
+  "records": "studies/study2/results_r4/rebuttal/schema_full/synthea-remote/gpt-4.1-azure/records.jsonl",
+  "n_questions": 544,
+  "n_clusters": 55,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.8235294117647058,
+      "correct_base": 0.8235294117647058,
+      "executes": 0.9577205882352942,
+      "silent_wrong": 0.13419117647058823,
+      "mean_rounds": 0.0,
+      "final_failures": 23,
+      "final_timeouts_known": 4,
+      "any_round_timeouts": 4,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.8639705882352942,
+      "correct_base": 0.8639705882352942,
+      "executes": 1.0,
+      "silent_wrong": 0.13602941176470587,
+      "mean_rounds": 0.05330882352941176,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 4,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.9209558823529411,
+      "correct_base": 0.9209558823529411,
+      "executes": 1.0,
+      "silent_wrong": 0.07904411764705882,
+      "mean_rounds": 0.19301470588235295,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 4,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3c": {
+      "correct_all": 0.9503676470588235,
+      "correct_base": 0.9503676470588235,
+      "executes": 1.0,
+      "silent_wrong": 0.04963235294117647,
+      "mean_rounds": 0.24632352941176472,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 4,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.05698529411764706,
+      "ci": [
+        0.011152416356877323,
+        0.11652173913043479
+      ],
+      "b": 34,
+      "c": 3,
+      "mde": 0.03150000000000002
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.04044117647058824,
+      "ci": [
+        0.0175054704595186,
+        0.06866952789699571
+      ],
+      "b": 22,
+      "c": 0,
+      "mde": 0.02450000000000002
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.0974264705882353,
+      "ci": [
+        0.04983388704318937,
+        0.16153846153846155
+      ],
+      "b": 56,
+      "c": 3,
+      "mde": 0.03950000000000003
+    },
+    "A3-A3c": {
+      "status": "exploratory",
+      "rd": -0.029411764705882353,
+      "ci": [
+        -0.07046979865771812,
+        -0.0019455252918287938
+      ],
+      "b": 1,
+      "c": 17,
+      "mde": 0.022000000000000016
+    },
+    "A3c-A1": {
+      "status": "exploratory",
+      "rd": 0.08639705882352941,
+      "ci": [
+        0.019646365422396856,
+        0.16533333333333333
+      ],
+      "b": 47,
+      "c": 0,
+      "mde": 0.035500000000000025
+    }
+  },
+  "detection": {
+    "cells": {
+      "crash": {
+        "n": 23,
+        "error_tier": 3,
+        "any_finding": 3
+      },
+      "silent-wrong": {
+        "n": 73,
+        "error_tier": 1,
+        "any_finding": 49
+      },
+      "correct": {
+        "n": 448,
+        "error_tier": 0,
+        "any_finding": 21
+      }
+    },
+    "sensitivity_wrong": 0.041666666666666664,
+    "sensitivity_silent_wrong": 0.0136986301369863,
+    "specificity_correct": 1.0,
+    "trigger_mismatch": [
+      0,
+      0
+    ]
+  }
+}

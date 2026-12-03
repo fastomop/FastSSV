@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-13T22:06:00",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study1/run_e1.py",
+  "inputs": {
+    "<repo>/studies/study1/corpus/agent/run_omop_query_dataset.json": "e1c02fcc46781f1b25e05675d1501dcd697cc1e2ac97fc57de4084e32d992567"
+  },
+  "experiment": "E1",
+  "entries": 11654,
+  "limit": null,
+  "dialect": "auto"
+}

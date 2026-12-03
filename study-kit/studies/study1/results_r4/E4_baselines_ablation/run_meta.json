@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-13T22:44:01",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study1/run_e4.py",
+  "inputs": {
+    "studies/study1/results_r4/E1_headline_ai_corpus/raw/entries.jsonl": "95ccc986c4f1d1b71568ab1cdfcf43ec524c7b6ed20894c9df5845935baafadb",
+    "studies/study1/results_r4/E3_mutation_benchmark/raw/mutations.jsonl": "9f4852aec84b2284d75b87dd317f81dfbbcbd76fec2a448b87cd5740d7bcb6db"
+  },
+  "experiment": "E4",
+  "sqlfluff_version": "4.3.0",
+  "expert_sample_n": 2000,
+  "mutations": 7334,
+  "limit": null
+}

@@ -1,0 +1,2635 @@
+item_id,rule_id,message,n_findings,n_entries,entry_id,sql,example_entry_2,example_sql_2,example_entry_3,example_sql_3
+A001,data_quality.schema_validation,Column 'concept_id' does not exist in table 'concept_ancestor'.,2,2,1329,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1361615' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",1526,"WITH seed_a AS (
+ SELECT * FROM omop.condition_occurrence WHERE condition_concept_id = 14669001
+), std_a AS (
+ SELECT * FROM omop.condition_occurrence WHERE condition_concept_id = 14669001
+), desc_a AS (
+ SELECT concept_id FROM omop.concept_ancestor
+   WHERE ancestor_concept_id = (SELECT concept_id FROM std_a)
+     AND descendant_concept_id IN (SELECT concept_id FROM omop.concept WHERE standard_concept='S' AND domain_id='Condition')
+),
+seed_b AS (
+ SELECT * FROM omop.condition_occurrence WHERE condition_concept_id = 59621000
+), std_b AS (
+ SELECT * FROM omop.condition_occurrence WHERE condition_concept_id = 59621000
+), desc_b AS (
+ SELECT concept_id FROM omop.concept_ancestor
+   WHERE ancestor_concept_id = (SELECT concept_id FROM std_b)
+     AND descendant_concept_id IN (SELECT concept_id FROM omop.concept WHERE standard_concept='S' AND domain_id='Condition')
+),
+seed_c AS (
+ SELECT * FROM omop.condition_occurrence WHERE condition_concept_id = 836439001
+), std_c AS (
+ SELECT * FROM omop.condition_occurrence WHERE condition_concept_id = 836439001
+), desc_c AS (
+ SELECT concept_id FROM omop.concept_ancestor
+   WHERE ancestor_concept_id = (SELECT concept_id FROM std_c)
+     AND descendant_concept_id IN (SELECT concept_id FROM omop.concept WHERE standard_concept='S' AND domain_id='Condition')
+),
+persons_a AS (
+ SELECT DISTINCT co.person_id FROM omop.condition_occurrence co JOIN desc_a da ON co.condition_concept_id = da.concept_id
+),
+persons_b AS (
+ SELECT DISTINCT co.person_id FROM omop.condition_occurrence co JOIN desc_b db ON co.condition_concept_id = db.concept_id
+),
+persons_c AS (
+ SELECT DISTINCT co.person_id FROM omop.condition_occurrence co JOIN desc_c dc ON co.condition_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM persons_a a
+JOIN persons_b b USING (person_id)
+JOIN persons_c c USING (person_id);",,
+A002,data_quality.schema_validation,Table 'conceptά' does not exist in OMOP CDM 5.4 schema.,1,1,1588,"WITH seed_a AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '68566005' AND c.invalid_reason IS NULL
+),
+std_a AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_a s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+desc_a AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_a sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = sa.standard_id
+  JOIN omop.conceptά c ON c.concept_id = ca.descendant_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+seed_b AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '836439001' AND c.invalid_reason IS NULL
+),
+std_b AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_b s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+desc_b AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_b sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = sa.standard_id
+  JOIN omop.concept c ON c.concept_id = ca.descendant_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+persons_a AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_a da ON co.condition_concept_id = da.concept_id
+),
+persons_b AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_b db ON co.condition_concept_id = db.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM persons_a a
+JOIN persons_b b USING (person_id);",,,,
+A003,data_quality.schema_validation,Table 'concept_concept' does not exist in OMOP CDM 5.4 schema.,1,1,11176,"WITH condition_concept AS (
+    SELECT concept_id
+    FROM concept
+    WHERE LOWER(concept_name) = 'impaired glucose tolerance'
+      AND domain_id = 'Condition'
+      AND invalid_reason IS NULL
+      AND standard_concept = 'S'
+    LIMIT 1
+), descendants AS (
+    SELECT ca.descendant_concept_id
+    FROM concept_concept ancestor
+    JOIN condition_concept ON ancestor.ancestor_concept_id = condition_concept.concept_id
+    JOIN concept_ancestor ca ON ca.ancestor_concept_id = condition_concept.concept_id
+    UNION
+    SELECT concept_id FROM condition_concept
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+INNER JOIN base.condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN base.concept c ON co.condition_concept_id = c.concept_id
+WHERE co.condition_concept_id IN (SELECT descendant_concept_id FROM descendants)
+  AND COALESCE(p.state, '') = 'Unknown'
+LIMIT 1000;",,,,
+A004,data_quality.schema_validation,Table 'race_concept' does not exist in OMOP CDM 5.4 schema.,1,1,11412,"SELECT p.year_of_birth, r.race_source_value, COUNT(*) as patient_count
+FROM base.person p
+LEFT JOIN base.race_concept r ON p.race_concept_id = r.concept_id
+GROUP BY p.year_of_birth, r.race_source_value
+ORDER BY p.year_of_birth, r.race_source_value
+LIMIT 1000;",,,,
+A005,joins.drug_exposure_drug_strength_join_validation,drug_exposure and drug_strength are used but not joined. Missing join condition.,2,2,11252,"WITH fluticasone_cte AS (
+  SELECT ds.drug_concept_id
+  FROM base.drug_strength ds
+  JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+  WHERE c.concept_name ILIKE '%fluticasone propionate%'
+    AND ds.amount_value = 0.044
+    AND ds.amount_unit_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%MG/ACTUAT%'
+    )
+    AND ds.dose_form_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%Metered Dose Inhaler%'
+    )
+    AND ds.box_size = 120
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM base.drug_exposure de
+JOIN fluticasone_cte fct ON de.drug_concept_id = fct.drug_concept_id
+LIMIT 1000;",11585,"WITH albuterol_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.09 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%albuterol%' 
+      AND c.invalid_reason IS NULL
+),
+fluticasone_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.044 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%fluticasone propionate%' 
+      AND c.invalid_reason IS NULL
+),
+eligible_albuterol AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM albuterol_strength)
+),
+eligible_fluticasone AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM fluticasone_strength)
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM eligible_albuterol a
+JOIN eligible_fluticasone f ON a.person_id = f.person_id
+  AND ABS(a.drug_exposure_start_date - f.drug_exposure_start_date) <= 30
+LIMIT 1000;",,
+A006,data_quality.schema_validation,Column 'concept_id' does not exist in table 'drug_exposure'.,8,8,10819,"WITH drug_concepts AS (
+  SELECT concept_id, concept_name
+  FROM base.concept
+  WHERE lower(concept_name) IN ('acetaminophen', 'hydrocodone', 'simvastatin')
+    AND domain_id = 'Drug'
+    AND invalid_reason IS NULL
+), drug_exposures AS (
+  SELECT person_id, concept_id
+  FROM base.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM drug_concepts)
+)
+SELECT dc.concept_name, COUNT(DISTINCT de.person_id) AS patient_count
+FROM drug_concepts dc
+LEFT JOIN drug_exposures de ON dc.concept_id = de.concept_id
+GROUP BY dc.concept_name
+LIMIT 1000;",10826,"WITH drug_concepts AS (
+    SELECT concept_id, concept_name
+    FROM base.concept
+    WHERE LOWER(concept_name) IN ('loratadine', 'ibuprofen', 'epinephrine')
+      AND domain_id = 'Drug'
+      AND invalid_reason IS NULL
+      AND standard_concept = 'S'
+),
+exposed_patients AS (
+    SELECT person_id, concept_id
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT concept_id FROM drug_concepts)
+)
+SELECT dc.concept_name, COUNT(DISTINCT ep.person_id) AS patient_count
+FROM drug_concepts dc
+LEFT JOIN exposed_patients ep ON dc.concept_id = ep.concept_id
+GROUP BY dc.concept_name
+LIMIT 1000;",10829,"WITH drug_concepts AS (
+  SELECT concept_id, concept_name
+  FROM base.concept
+  WHERE lower(concept_name) IN ('loratadine', 'fluticasone', 'albuterol')
+    AND domain_id = 'Drug'
+    AND invalid_reason IS NULL
+),
+exposures AS (
+  SELECT person_id, concept_id
+  FROM base.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM drug_concepts)
+)
+SELECT dc.concept_name, COUNT(DISTINCT e.person_id) AS patient_count
+FROM drug_concepts dc
+LEFT JOIN exposures e ON dc.concept_id = e.concept_id
+GROUP BY dc.concept_name
+LIMIT 1000;"
+A007,data_quality.schema_validation,Column 'domain_id' does not exist in table 'concept_ancestor'.,1,1,1411,"WITH condition1_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '271737000' AND c.invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM condition1_source s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to'
+),
+condition1_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition1_mapped cm ON ca.ancestor_concept_id = cm.standard_id
+  WHERE ca.standard_concept = 'S' AND ca.domain_id = 'Condition'
+),
+condition2_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '59621000' AND c.invalid_reason IS NULL
+),
+condition2_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM condition2_source s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to'
+),
+condition2_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition2_mapped cm ON ca.ancestor_concept_id = cm.standard_id
+  WHERE ca.standard_concept = 'S' AND ca.domain_id = 'Condition'
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;",,,,
+A008,data_quality.schema_validation,Column 'invalid_reason' does not exist in table 'person'.,1,1,11178,"WITH white_persons AS (
+  SELECT person_id
+  FROM base.person
+  WHERE race_concept_id = 8527 AND invalid_reason IS NULL
+),
+cardiac_arrest_conditions AS (
+  SELECT person_id
+  FROM base.condition_occurrence
+  WHERE condition_concept_id = 321042 AND invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT wp.person_id) AS white_with_cardiac_arrest_count
+FROM white_persons wp
+JOIN cardiac_arrest_conditions cac ON wp.person_id = cac.person_id
+LIMIT 1000;",,,,
+A009,data_quality.schema_validation,Column 'concentration_value' does not exist in table 'drug_strength'.,1,1,6932,SELECT DISTINCT c.concept_name FROM drug_strength ds JOIN concept c ON ds.drug_concept_id = c.concept_id WHERE ds.concentration_value = 9 AND ds.concentration_unit = 'MG/ML' AND c.concept_name ILIKE '%SODIUM CHLORIDE%';,,,,
+A010,data_quality.schema_validation,Column 'invalid_reason' does not exist in table 'condition_occurrence'.,6,6,2129,"WITH seed_concept AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '44054006'
+    AND vocabulary_id = 'SNOMED'
+    AND domain_id = 'Condition'
+    AND invalid_reason IS NULL
+),
+descendants AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN seed_concept sc ON ca.ancestor_concept_id = sc.concept_id
+  WHERE ca.min_levels_of_separation >= 0
+),
+condition_events AS (
+  SELECT person_id, condition_start_date
+  FROM omop.condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM descendants)
+    AND co.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM condition_start_date) AS diagnosis_year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM condition_events
+GROUP BY diagnosis_year
+ORDER BY diagnosis_year;",2137,"WITH condition_seed AS (
+  SELECT 836439001 AS concept_id
+),
+condition_hierarchy AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition_seed cs ON ca.descendant_concept_id = cs.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+condition_occ AS (
+  SELECT co.person_id, co.condition_start_date
+  FROM omop.condition_occurrence co
+  JOIN condition_hierarchy ch ON co.condition_concept_id = ch.concept_id
+  WHERE co.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM condition_start_date) AS year_of_diagnosis,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM condition_occ
+GROUP BY year_of_diagnosis
+ORDER BY year_of_diagnosis;",2164,"WITH condition_hierarchy AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor WHERE ancestor_concept_id = 320128
+  UNION
+  SELECT 320128 AS concept_id
+),
+cond AS (
+  SELECT person_id, condition_start_date
+  FROM omop.condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM condition_hierarchy)
+    AND co.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM condition_start_date) AS diagnosis_year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM cond
+GROUP BY diagnosis_year
+ORDER BY diagnosis_year;"
+A011,data_quality.schema_validation,Table 'std_condition' does not exist in OMOP CDM 5.4 schema.,1,1,1160,"WITH condition_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '59621000' AND c.invalid_reason IS NULL
+),
+condition_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM condition_source s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+condition_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_condition sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = sa.standard_id
+  JOIN omop.concept c ON c.concept_id = ca.descendant_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+-- Drug hierarchy
+drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1740467' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT con.person_id) AS patient_count
+FROM omop.condition_occurrence con
+JOIN condition_concepts cc ON con.condition_concept_id = cc.concept_id
+JOIN omop.drug_exposure dr ON con.person_id = dr.person_id
+JOIN drug_concepts dc ON dr.drug_concept_id = dc.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(con.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",,,,
+A012,joins.concept_join_validation,"Invalid join: concept_ancestor.ancestor_concept_id must join to concept.concept_id, not standard_id.",3,3,9198,"WITH acetaminophen_seed AS (
+  SELECT c.concept_id FROM base.concept c
+  WHERE c.vocabulary_id = 'RxNorm' AND c.concept_code = '161' AND c.invalid_reason IS NULL
+),
+acetaminophen_standard AS (
+  SELECT cr.concept_id_2 AS standard_id FROM acetaminophen_seed s
+  JOIN base.concept_relationship cr ON s.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+  UNION
+  SELECT s.concept_id AS standard_id FROM acetaminophen_seed s
+  JOIN base.concept std ON s.concept_id = std.concept_id AND std.standard_concept = 'S'
+),
+acetaminophen_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id FROM acetaminophen_standard std
+  JOIN base.concept_ancestor ca ON std.standard_id = ca.ancestor_concept_id
+),
+ferrous_sulfate_seed AS (
+  SELECT c.concept_id FROM base.concept c
+  WHERE c.vocabulary_id = 'RxNorm' AND c.concept_code = '24947' AND c.invalid_reason IS NULL
+),
+ferrous_sulfate_standard AS (
+  SELECT cr.concept_id_2 AS standard_id FROM ferrous_sulfate_seed s
+  JOIN base.concept_relationship cr ON s.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+  UNION
+  SELECT s.concept_id AS standard_id FROM ferrous_sulfate_seed s
+  JOIN base.concept std ON s.concept_id = std.concept_id AND std.standard_concept = 'S'
+),
+ferrous_sulfate_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id FROM ferrous_sulfate_standard std
+  JOIN base.concept_ancestor ca ON std.standard_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT person_id) FROM (
+  SELECT DISTINCT de.person_id FROM base.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT concept_id FROM acetaminophen_hierarchy)
+  UNION
+  SELECT DISTINCT de.person_id FROM base.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT concept_id FROM ferrous_sulfate_hierarchy)
+) AS combined
+LIMIT 1000;",9256,"WITH drug_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM (
+    SELECT c.concept_id
+    FROM base.concept c
+    WHERE c.vocabulary_id = 'RxNorm'
+      AND c.concept_code = '310798'
+      AND c.invalid_reason IS NULL
+  ) seed
+  JOIN base.concept_relationship cr ON seed.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+  JOIN base.concept std ON cr.concept_id_2 = std.concept_id
+  JOIN base.concept_ancestor ca ON std.concept_id = ca.ancestor_concept_id
+),
+condition_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM (
+    SELECT COALESCE(cr.concept_id_2, c.concept_id) AS standard_id
+    FROM base.concept c
+    LEFT JOIN base.concept_relationship cr ON c.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+    WHERE c.vocabulary_id = 'SNOMED'
+      AND c.concept_code = '55822004'
+      AND c.invalid_reason IS NULL
+  ) std
+  JOIN base.concept_ancestor ca ON std.standard_id = ca.ancestor_concept_id
+),
+condition_events AS (
+  SELECT co.person_id, co.condition_start_date AS condition_date
+  FROM base.condition_occurrence co
+  JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+drug_events AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS drug_date
+  FROM base.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT d.person_id)
+FROM drug_events d
+JOIN condition_events c ON d.person_id = c.person_id
+WHERE d.drug_date > c.condition_date
+LIMIT 1000;",9397,"WITH loratadine_seed AS (
+  SELECT c.concept_id FROM base.concept c
+  WHERE c.vocabulary_id = 'RxNorm' AND c.concept_code = '60745' AND c.invalid_reason IS NULL
+),
+loratadine_standard AS (
+  SELECT cr.concept_id_2 AS standard_id FROM loratadine_seed s
+  JOIN base.concept_relationship cr ON s.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+  UNION
+  SELECT s.concept_id FROM loratadine_seed s JOIN base.concept std ON s.concept_id = std.concept_id WHERE std.standard_concept = 'S'
+),
+loratadine_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id FROM loratadine_standard std
+  JOIN base.concept_ancestor ca ON std.standard_id = ca.ancestor_concept_id
+),
+ibuprofen_seed AS (
+  SELECT c.concept_id FROM base.concept c
+  WHERE c.vocabulary_id = 'RxNorm' AND c.concept_code = '5640' AND c.invalid_reason IS NULL
+),
+ibuprofen_standard AS (
+  SELECT cr.concept_id_2 AS standard_id FROM ibuprofen_seed s
+  JOIN base.concept_relationship cr ON s.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+  UNION
+  SELECT s.concept_id FROM ibuprofen_seed s JOIN base.concept std ON s.concept_id = std.concept_id WHERE std.standard_concept = 'S'
+),
+ibuprofen_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id FROM ibuprofen_standard std
+  JOIN base.concept_ancestor ca ON std.standard_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT person_id) FROM (
+  SELECT DISTINCT de.person_id FROM base.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT concept_id FROM loratadine_hierarchy)
+  UNION
+  SELECT DISTINCT de.person_id FROM base.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT concept_id FROM ibuprofen_hierarchy)
+) AS combined
+LIMIT 1000;"
+A013,data_quality.schema_validation,Column 'vocabulary_id_2' does not exist in table 'concept_relationship'.,1,1,1693,"WITH drug_source AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '36387' AND vocabulary_id = 'RxNorm'
+), drug_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  JOIN drug_source ds ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to' AND cr.vocabulary_id_2 = 'RxNorm'
+), drug_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_mapped dm ON dm.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id;",,,,
+A014,data_quality.schema_validation,Column 'concept_id' does not exist in table 'concept_relationship'.,1,1,1329,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1361615' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",,,,
+A015,data_quality.schema_validation,Column 'state_province' does not exist in table 'location'.,1,1,2183,"SELECT CASE p.gender_concept_id WHEN 8532 THEN 'Female' WHEN 8507 THEN 'Male' ELSE 'Other' END AS gender, l.state_province AS state, COUNT(DISTINCT p.person_id) AS patient_count FROM omop.person p LEFT JOIN omop.location l ON p.location_id = l.location_id GROUP BY gender, state ORDER BY gender, state",,,,
+A016,data_quality.schema_validation,Column 'descendantþconcept_id' does not exist in table 'concept_ancestor'.,1,1,2276,"WITH
+cond_source AS (
+ SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '59621000'
+),
+cond_mapped AS (
+ SELECT concept_id_2 AS concept_id FROM cond_source cs
+ JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+ WHERE cr.relationship_id = 'Maps to'
+),
+cond_concepts AS (
+ SELECT DISTINCT ca.descendantþconcept_id AS concept_id
+ FROM cond_mapped cm
+ JOIN omop.concept c ON cm.concept_id = c.concept_id
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+cond_occurrences AS (
+ SELECT co.person_id, co.condition_start_date AS start_date
+ FROM omop.condition_occurrence co
+ JOIN cond_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+drug_source AS (
+ SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'RxNorm' AND concept_code = '313782'
+),
+ drug_mapped AS (
+ SELECT concept_id_2 AS concept_id FROM drug_source ds
+ JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+ WHERE cr.relationship_id = 'Maps to'
+),
+ drug_concepts AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM drug_mapped dm
+ JOIN omop.concept c ON dm.concept_id = c.concept_id
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+ drug_exposures AS (
+ SELECT de.person_id, de.drug_exposure_start_date AS start_date
+ FROM omop.drug_exposure de
+ JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT c.person_id) AS patient_count
+FROM cond_occurrences c
+JOIN drug_exposures d ON c.person_id = d.person_id
+WHERE d.start_date >= c.start_date;",,,,
+A017,data_quality.schema_validation,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.,8,8,2971,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '198509' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+cond1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '55822004' AND invalid_reason IS NULL
+),
+cond1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN omop.condition_occurrence co ON de.person_id = co.person_id
+WHERE de.drug_concept_id IN (SELECT concept_id FROM drug1_hierarchy)
+  AND co.condition_concept_id IN (SELECT concept_id FROM cond1_hierarchy)
+  AND de.drug_exposure_start_date > co.condition_occurrence_start_date;",3228,"WITH cond1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '55822004' AND invalid_reason IS NULL
+),
+cond1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+cond2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '42343007' AND invalid_reason IS NULL
+),
+cond2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond2_source cs
+  JOIN omom.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond2_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond2_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT co1.person_id) AS patient_count
+FROM omop.condition_occurrence co1
+JOIN omop.condition_occurrence co2 ON co1.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT concept_id FROM cond1_hierarchy)
+  AND co2.condition_concept_id IN (SELECT concept_id FROM cond2_hierarchy)
+  AND co1.condition_occurrence_start_date > co2.condition_occurrence_start_date
+  AND CAST(EXTRACT(epoch FROM (CAST(co1.condition_occurrence_start_date AS TIMESTAMP) - CAST(co2.condition_occurrence_start_date AS TIMESTAMP))) / 86400 AS BIGINT) >= 30;",3506,"WITH condition1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '44054006' AND invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM condition1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+condition2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '836439001' AND invalid_reason IS NULL
+),
+condition2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM condition2_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition2_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition2_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT co1.person_id) AS patient_count
+FROM omop.condition_occurrence co1
+JOIN omop.condition_occurrence co2 ON co1.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT concept_id FROM condition1_hierarchy)
+  AND co2.condition_concept_id IN (SELECT concept_id FROM condition2_hierarchy)
+  AND CAST(
+    EXTRACT(epoch FROM (
+      GREATEST(co1.condition_occurrence_start_date, co2.condition_occurrence_start_date)::timestamp -
+      LEAST(co1.condition_occurrence_start_date, co2.condition_occurrence_start_date)::timestamp
+    )) / 86400 AS BIGINT
+  ) <= 30;"
+A018,data_quality.schema_validation,Column 'concept_synonym' does not exist in table 'concept_synonym'.,1,1,10637,"WITH anemia_concept_ids AS (
+  SELECT DISTINCT c.concept_id
+  FROM base.concept c
+  JOIN base.concept_synonym cs ON c.concept_id = cs.concept_id
+  WHERE LOWER(cs.concept_synonym) LIKE '%anemia%'
+    AND c.domain_id = 'Condition'
+    AND c.invalid_reason IS NULL
+),
+patients_with_anemia AS (
+  SELECT DISTINCT co.person_id
+  FROM base.condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM anemia_concept_ids)
+),
+patients_age_38 AS (
+  SELECT DISTINCT p.person_id
+  FROM base.person p
+  WHERE (EXTRACT(YEAR FROM CURRENT_DATE) - p.year_of_birth) = 38
+)
+SELECT COUNT(DISTINCT pw.person_id) AS patient_count
+FROM patients_with_anemia pw
+INNER JOIN patients_age_38 pa ON pw.person_id = pa.person_id
+LIMIT 1000;",,,,
+A019,concept_standardization.domain_vocabulary_validation,"condition_concept_id joined to concept (alias: c) with vocabulary_id 'icd9cm'. Condition standard concepts use 'snomed', not 'icd9cm'. This filter will return zero or incorrect results because standard concept IDs don't belong to source vocabularies.",1,1,10586,"SELECT COUNT(DISTINCT person_id) AS anemia_patients_1993
+FROM base.condition_occurrence co
+JOIN base.concept c ON co.condition_concept_id = c.concept_id
+WHERE c.concept_code = '285.9'
+  AND c.vocabulary_id = 'ICD9CM'
+  AND c.invalid_reason IS NULL
+  AND EXTRACT(YEAR FROM co.condition_start_date) = 1993
+LIMIT 1000;",,,,
+A020,temporal.date_diff_interval_comparison,"`GREATEST(d1.exp_date, d2.exp_date, d3.exp_date) - LEAST(d1.exp_date, d2.exp_date, d3.exp_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.",1,1,837,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='313782' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+),
+
+drug3_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1658259' AND invalid_reason IS NULL
+),
+drug3_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug3_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug3_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug3_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+),
+
+drug1_exp AS (
+  SELECT person_id, drug_exposure_start_date::date AS exp_date FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+drug2_exp AS (
+  SELECT person_id, drug_exposure_start_date::date AS exp_date FROM omop.drug_exposure de
+  JOIN drug2_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+drug3_exp AS (
+  SELECT person_id, drug_exposure_start_date::date AS exp_date FROM omop.drug_exposure de
+  JOIN drug3_concepts dc ON de.drug_concept_id=dc.concept_id
+)
+SELECT COUNT(DISTINCT d1.person_id) AS patient_count
+FROM drug1_exp d1
+JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+JOIN drug3_exp d3 ON d1.person_id = d3.person_id
+WHERE (GREATEST(d1.exp_date, d2.exp_date, d3.exp_date) - LEAST(d1.exp_date, d2.exp_date, d3.exp_date)) <= INTERVAL '30 days';",,,,
+A021,temporal.date_diff_interval_comparison,`MAX(condition_start_date) - MIN(condition_start_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '1000' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.,1,1,6207,"SELECT COUNT(*) AS patient_count FROM (
+  SELECT person_id,
+         MIN(condition_start_date) AS min_date,
+         MAX(condition_start_date) AS max_date,
+         COUNT(DISTINCT condition_concept_id) AS cond_cnt
+  FROM condition_occurrence
+  WHERE condition_concept_id IN (197320, 320128, 432867, 439777)
+  GROUP BY person_id
+  HAVING COUNT(DISTINCT condition_concept_id) = 4
+     AND (MAX(condition_start_date) - MIN(condition_start_date)) <= INTERVAL '1000 days'
+) AS sub;",,,,
+A022,data_quality.schema_validation,Column 'concept_synonym_name' does not exist in table 'concept'.,2,2,10307,"WITH drug_concepts AS (
+    SELECT concept_id
+    FROM base.concept
+    WHERE (
+        LOWER(concept_name) = 'loratadine' OR LOWER(concept_synonym_name) = 'loratadine'
+    ) 
+    AND domain_id = 'Drug' AND invalid_reason IS NULL
+
+    UNION
+
+    SELECT concept_id
+    FROM base.concept
+    WHERE (
+        LOWER(concept_name) = 'ibuprofen' OR LOWER(concept_synonym_name) = 'ibuprofen'
+    ) 
+    AND domain_id = 'Drug' AND invalid_reason IS NULL
+),
+expanded_concepts AS (
+    SELECT descendant_concept_id AS drug_concept_id
+    FROM base.concept_ancestor
+    WHERE ancestor_concept_id IN (SELECT concept_id FROM drug_concepts)
+),
+all_drug_concept_ids AS (
+    SELECT concept_id AS drug_concept_id FROM drug_concepts
+    UNION
+    SELECT drug_concept_id FROM expanded_concepts
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM base.drug_exposure de
+WHERE de.drug_concept_id IN (SELECT drug_concept_id FROM all_drug_concept_ids)
+LIMIT 1000;",11092,"WITH ca AS (
+  SELECT concept_id FROM concept WHERE 
+    (LOWER(concept_name) LIKE '%coronary arteriosclerosis%' OR LOWER(concept_synonym_name) LIKE '%coronary arteriosclerosis%') 
+    AND domain_id = 'Condition' AND standard_concept = 'S' 
+    AND invalid_reason IS NULL
+),
+mi AS (
+  SELECT concept_id FROM concept WHERE 
+    (LOWER(concept_name) LIKE '%myocardial infarction%' OR LOWER(concept_synonym_name) LIKE '%myocardial infarction%') 
+    AND domain_id = 'Condition' AND standard_concept = 'S' 
+    AND invalid_reason IS NULL
+),
+coronary_codes AS (
+  SELECT descendant_concept_id AS concept_id FROM concept_ancestor WHERE ancestor_concept_id IN (SELECT concept_id FROM ca)
+),
+mi_codes AS (
+  SELECT descendant_concept_id AS concept_id FROM concept_ancestor WHERE ancestor_concept_id IN (SELECT concept_id FROM mi)
+),
+coronary_conditions AS (
+  SELECT person_id, condition_start_date FROM base.condition_occurrence WHERE condition_concept_id IN (SELECT concept_id FROM coronary_codes)
+),
+mi_conditions AS (
+  SELECT person_id, condition_start_date FROM base.condition_occurrence WHERE condition_concept_id IN (SELECT concept_id FROM mi_codes)
+)
+SELECT COUNT(DISTINCT c.person_id) AS sequence_count
+FROM coronary_conditions c
+JOIN mi_conditions m ON c.person_id = m.person_id AND m.condition_start_date > c.condition_start_date
+LIMIT 1000;",,
+A023,data_quality.schema_validation,Column 'drug_concept_id' does not exist in table 'concept'.,2,2,1846,"WITH drug1_source AS (
+  SELECT drug_concept_id FROM omop.concept WHERE concept_code = '1807639'
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM omop.concept_relationship
+  WHERE concept_id_1 = (SELECT drug_concept_id FROM drug1_source)
+    AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug1_mapped dm ON ca.descendant_concept_id = dm.concept_id
+),
+drug2_source AS (
+  SELECT drug_concept_id FROM omop.concept WHERE concept_code = '1361615'
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM omop.concept_relationship
+  WHERE concept_id_1 = (SELECT drug_concept_id FROM drug2_source)
+    AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug2_mapped dm ON ca.descendant_concept_id = dm.concept_id
+),
+drug1_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date::date AS date1
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc1 ON de.drug_concept_id = dc1.concept_id
+),
+drug2_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date::date AS date2
+  FROM omop.drug_exposure de
+  JOIN drug2_concepts dc2 ON de.drug_concept_id = dc2.concept_id
+),
+pairs AS (
+  SELECT DISTINCT d1.person_id
+  FROM drug1_exposures d1
+  JOIN drug2_exposures d2
+    ON d1.person_id = d2.person_id
+   AND CAST(
+        EXTRACT(epoch FROM
+          GREATEST(d2.date2, d1.date1) - LEAST(d2.date2, d1.date1)
+        ) / 86400 AS BIGINT
+       ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;",1895,"WITH
+drug1_source AS (
+  SELECT drug_concept_id FROM omop.concept WHERE concept_code = '312935' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  JOIN drug1_source ds ON cr.concept_id_1 = ds.drug_concept_id
+  WHERE relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug1_mapped dm ON ca.descendant_concept_id = dm.concept_id
+),
+drug2_source AS (
+  SELECT drug_concept_id FROM omop.concept WHERE concept_code = '1658259' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  JOIN drug2_source ds ON cr.concept_id_1 = ds.drug_concept_id
+  WHERE relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug2_mapped dm ON ca.descendant_concept_id = dm.concept_id
+),
+drug1_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+drug2_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug2_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+pairs AS (
+  SELECT DISTINCT d1.person_id
+  FROM drug1_exp d1
+  JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+  WHERE CAST(
+    EXTRACT(epoch FROM (
+      GREATEST(d1.drug_exposure_start_date, d2.drug_exposure_start_date) -
+      LEAST(d1.drug_exposure_start_date, d2.drug_exposure_start_date)
+    )) / 86400 AS BIGINT
+  ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;",,
+A024,concept_standardization.concept_domain_validation,"Domain mismatch for observation.observation_concept_id: expected 'Observation', found (Condition).",1,1,10358,"WITH miscarriage_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM concept_ancestor ca
+  INNER JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE c.concept_name = 'Miscarriage'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+), miscarriage_patients AS (
+  SELECT co.person_id, co.condition_start_date
+  FROM condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM miscarriage_concepts)
+), first_trimester AS (
+  SELECT DISTINCT mp.person_id
+  FROM miscarriage_patients mp
+  INNER JOIN observation o ON mp.person_id = o.person_id
+  INNER JOIN concept c ON o.observation_concept_id = c.concept_id
+  WHERE c.concept_name LIKE '%First Trimester%' 
+    AND o.value_as_concept_id IS NOT NULL
+    AND mp.condition_start_date BETWEEN o.observation_date AND o.observation_date + INTERVAL '90 day'
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM first_trimester
+LIMIT 1000;",,,,
+A025,data_quality.schema_validation,Column 'condition_concept_id' does not exist in table 'concept'.,1,1,11334,"WITH conds AS (
+    SELECT condition_concept_id
+    FROM base.concept
+    WHERE lower(concept_name) LIKE '%coronary arteriosclerosis%'
+      AND domain_id = 'Condition'
+      AND invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM base.condition_occurrence
+WHERE condition_concept_id IN (SELECT condition_concept_id FROM conds)
+LIMIT 1000;",,,,
+A026,data_quality.schema_validation,Column 'concept_id_2' does not exist in table 'concept_ancestor'.,5,5,1345,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1740467' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug1_mapped dm ON ca.concept_id_1 = dm.concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '313782' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug2_mapped dm ON ca.concept_id_1 = dm.concept_id
+)
+SELECT COUNT(DISTINCT dr2.person_id) AS patient_count
+FROM omop.drug_exposure dr2
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+JOIN omop.drug_exposure dr1 ON dr2.person_id = dr1.person_id
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",1695,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '36387' AND vocabulary_id = 'RxNorm'
+), drug_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM drug_source)
+    AND cr.relationship_id = 'Maps to'
+), drug_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept_ancestor ca ON ca.concept_id_1 = dm.concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id;",1712,"WITH
+  drug1_source AS (
+    SELECT * FROM omop.concept WHERE concept_code = '36387' AND vocabulary_id = 'RxNorm'
+  ),
+  drug1_mapped AS (
+    SELECT * FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Has RxNorm Equivalent'
+  ),
+  drug1_concepts AS (
+    SELECT ca.concept_id_2 AS concept_id
+    FROM drug1_mapped dm
+    JOIN omop.concept_ancestor ca ON dm.concept_id_2 = ca.concept_id_1
+  ),
+  drug2_source AS (
+    SELECT * FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+  ),
+  drug2_mapped AS (
+    SELECT * FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Has RxNorm Equivalent'
+  ),
+  drug2_concepts AS (
+    SELECT ca.concept_id_2 AS concept_id
+    FROM drug2_mapped dm
+    JOIN omop.concept_ancestor ca ON dm.concept_id_2 = ca.concept_id_1
+  ),
+  drug3_source AS (
+    SELECT * FROM omop.concept WHERE concept_code = '1740467' AND vocabulary_id = 'RxNorm'
+  ),
+  drug3_mapped AS (
+    SELECT * FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug3_source) AND relationship_id = 'Has RxNorm Equivalent'
+  ),
+  drug3_concepts AS (
+    SELECT ca.concept_id_2 AS concept_id
+    FROM drug3_mapped dm
+    JOIN omop.concept_ancestor ca ON dm.concept_id_2 = ca.concept_id_1
+  )
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN omop.drug_exposure dr3 ON dr1.person_id = dr3.person_id
+JOIN drug1_concepts dc1 ON dr1.drug_concept_id = dc1.concept_id
+JOIN drug2_concepts dc2 ON dr2.drug_concept_id = dc2.concept_id
+JOIN drug3_concepts dc3 ON dr3.drug_concept_id = dc3.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM (
+    GREATEST(dr1.drug_exposure_start_date, dr2.drug_exposure_start_date, dr3.drug_exposure_start_date) -
+    LEAST(dr1.drug_exposure_start_date, dr2.drug_exposure_start_date, dr3.drug_exposure_start_date)
+  )) / 86400 AS BIGINT
+) <= 30;"
+A027,anti_patterns.type_concept_id_misuse,"Filtering on 'condition_type_concept_id' in WHERE clause. This column represents data provenance (EHR, claims, etc.), not clinical categories. For clinical filtering, use 'condition_concept_id' instead. Only use type_concept_id to understand where the data came from.",1,1,2153,"WITH seed AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '42343007'
+    AND vocabulary_id = 'SNOMED'
+    AND domain_id = 'Condition'
+    AND invalid_reason IS NULL
+),
+hierarchy AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN seed s ON ca.ancestor_concept_id = s.concept_id
+),
+cond AS (
+  SELECT co.person_id,
+         EXTRACT(YEAR FROM co.condition_start_date) AS diagnosis_year
+  FROM omop.condition_occurrence co
+  JOIN hierarchy h ON co.condition_concept_id = h.concept_id
+  WHERE co.condition_type_concept_id = 38000280
+)
+SELECT diagnosis_year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM cond
+GROUP BY diagnosis_year
+ORDER BY diagnosis_year;",,,,
+A028,data_quality.schema_validation,Column 'concept_id' does not exist in table 'condition_occurrence'.,3,3,10690,"WITH concept_ids AS (
+  SELECT concept_id, concept_name FROM base.concept
+  WHERE lower(concept_name) IN (
+    'chronic sinusitis', 'essential hypertension', 'chronic intractable migraine without aura'
+  )
+  AND domain_id = 'Condition'
+  AND invalid_reason IS NULL
+),
+condition_patients AS (
+  SELECT person_id, concept_id
+  FROM base.condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM concept_ids)
+)
+SELECT ci.concept_name, COUNT(DISTINCT cp.person_id) AS patient_count
+FROM condition_patients cp
+JOIN concept_ids ci ON cp.concept_id = ci.concept_id
+GROUP BY ci.concept_name
+LIMIT 1000;",10759,"WITH condition_concepts AS (
+  SELECT concept_id, concept_code, concept_name
+  FROM base.concept
+  WHERE domain_id = 'Condition'
+    AND invalid_reason IS NULL
+    AND concept_name IN (
+      'Chronic sinusitis',
+      'Essential hypertension',
+      'Chronic pain',
+      'Impaired glucose tolerance'
+    )
+),
+patient_conditions AS (
+  SELECT person_id, concept_id
+  FROM base.condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM condition_concepts)
+)
+SELECT cc.concept_name, COUNT(DISTINCT pc.person_id) AS patient_count
+FROM condition_concepts cc
+LEFT JOIN patient_conditions pc ON cc.concept_id = pc.concept_id
+GROUP BY cc.concept_name
+LIMIT 1000;",10762,"WITH concepts AS (
+  SELECT concept_id, concept_name
+  FROM base.concept
+  WHERE domain_id = 'Condition' AND invalid_reason IS NULL AND (
+    LOWER(concept_name) LIKE '%chronic sinusitis%'
+    OR LOWER(concept_name) LIKE '%essential hypertension%'
+    OR LOWER(concept_name) LIKE '%hyperlipidemia%'
+    OR LOWER(concept_name) LIKE '%anemia%'
+  )
+),
+patient_conditions AS (
+  SELECT person_id, concept_id, MIN(condition_start_date) AS first_condition_date
+  FROM base.condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM concepts)
+  GROUP BY person_id, concept_id
+),
+condition_flags AS (
+  SELECT 
+    person_id,
+    MAX(CASE WHEN concept_id = (SELECT concept_id FROM concepts WHERE LOWER(concept_name) LIKE '%chronic sinusitis%' LIMIT 1) THEN 1 ELSE 0 END) AS has_chronic_sinusitis,
+    MAX(CASE WHEN concept_id = (SELECT concept_id FROM concepts WHERE LOWER(concept_name) LIKE '%essential hypertension%' LIMIT 1) THEN 1 ELSE 0 END) AS has_essential_hypertension,
+    MAX(CASE WHEN concept_id = (SELECT concept_id FROM concepts WHERE LOWER(concept_name) LIKE '%hyperlipidemia%' LIMIT 1) THEN 1 ELSE 0 END) AS has_hyperlipidemia,
+    MAX(CASE WHEN concept_id = (SELECT concept_id FROM concepts WHERE LOWER(concept_name) LIKE '%anemia%' LIMIT 1) THEN 1 ELSE 0 END) AS has_anemia
+  FROM patient_conditions
+  GROUP BY person_id
+)
+SELECT 
+  SUM(has_chronic_sinusitis) AS chronic_sinusitis_patients,
+  SUM(has_essential_hypertension) AS essential_hypertension_patients,
+  SUM(has_hyperlipidemia) AS hyperlipidemia_patients,
+  SUM(has_anemia) AS anemia_patients
+FROM condition_flags
+LIMIT 1000;"
+A029,data_quality.schema_validation,Column 'dose_form_concept_id' does not exist in table 'drug_strength'.,2,2,11252,"WITH fluticasone_cte AS (
+  SELECT ds.drug_concept_id
+  FROM base.drug_strength ds
+  JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+  WHERE c.concept_name ILIKE '%fluticasone propionate%'
+    AND ds.amount_value = 0.044
+    AND ds.amount_unit_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%MG/ACTUAT%'
+    )
+    AND ds.dose_form_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%Metered Dose Inhaler%'
+    )
+    AND ds.box_size = 120
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM base.drug_exposure de
+JOIN fluticasone_cte fct ON de.drug_concept_id = fct.drug_concept_id
+LIMIT 1000;",11585,"WITH albuterol_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.09 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%albuterol%' 
+      AND c.invalid_reason IS NULL
+),
+fluticasone_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.044 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%fluticasone propionate%' 
+      AND c.invalid_reason IS NULL
+),
+eligible_albuterol AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM albuterol_strength)
+),
+eligible_fluticasone AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM fluticasone_strength)
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM eligible_albuterol a
+JOIN eligible_fluticasone f ON a.person_id = f.person_id
+  AND ABS(a.drug_exposure_start_date - f.drug_exposure_start_date) <= 30
+LIMIT 1000;",,
+A030,data_quality.schema_validation,Column 'descendant_concept_id' does not exist in table 'concept'.,2,2,11004,"WITH essential_hypertension_ancestor AS (
+    SELECT ca.descendant_concept_id
+    FROM concept ca
+    JOIN concept_ancestor ca2 ON ca.concept_id = ca2.ancestor_concept_id
+    WHERE ca.concept_name = 'Essential hypertension'
+      AND ca.domain_id = 'Condition'
+      AND ca.standard_concept = 'S'
+      AND ca.invalid_reason IS NULL
+),
+impaired_glucose_tolerance_ancestor AS (
+    SELECT ca.descendant_concept_id
+    FROM concept ca
+    JOIN concept_ancestor ca2 ON ca.concept_id = ca2.ancestor_concept_id
+    WHERE ca.concept_name = 'Impaired glucose tolerance'
+      AND ca.domain_id = 'Condition'
+      AND ca.standard_concept = 'S'
+      AND ca.invalid_reason IS NULL
+),
+essential AS (
+    SELECT co.person_id, co.condition_start_date
+    FROM condition_occurrence co
+    WHERE co.condition_concept_id IN (SELECT descendant_concept_id FROM essential_hypertension_ancestor)
+),
+impaired AS (
+    SELECT co.person_id, co.condition_start_date
+    FROM condition_occurrence co
+    WHERE co.condition_concept_id IN (SELECT descendant_concept_id FROM impaired_glucose_tolerance_ancestor)
+)
+SELECT COUNT(DISTINCT e.person_id) AS n_people 
+FROM essential e
+JOIN impaired i ON e.person_id = i.person_id
+WHERE e.condition_start_date < i.condition_start_date
+LIMIT 1000;",11304,"WITH target_drug_concepts AS (
+    SELECT concept_id
+    FROM base.concept
+    WHERE concept_code = '314076'
+      AND vocabulary_id = 'RxNorm'
+      AND domain_id = 'Drug'
+      AND invalid_reason IS NULL
+    UNION
+    SELECT ca.descendant_concept_id AS concept_id
+    FROM base.concept ca
+    JOIN base.concept_ancestor ON concept_ancestor.ancestor_concept_id = ca.concept_id
+    WHERE ca.concept_code = '314076'
+      AND ca.vocabulary_id = 'RxNorm'
+      AND ca.domain_id = 'Drug'
+      AND ca.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM de.drug_exposure_start_date) AS prescription_year,
+       COUNT(DISTINCT de.person_id) AS patient_count
+FROM base.drug_exposure de
+JOIN target_drug_concepts tdc ON de.drug_concept_id = tdc.concept_id
+GROUP BY prescription_year
+ORDER BY prescription_year
+LIMIT 1000;",,
+A031,data_quality.schema_validation,Table 'desc_3' does not exist in OMOP CDM 5.4 schema.,1,1,1530,"WITH
+seed_1 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_source AS (SELECT * FROM seed_1),
+condition1_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_concepts AS (
+  SELECT concept_id FROM condition1_mapped
+),
+seed_2 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_source AS (SELECT * FROM seed_2),
+condition2_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_concepts AS (
+  SELECT concept_id FROM condition2_mapped
+),
+seed_3 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_source AS (SELECT * FROM seed_3),
+condition3_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_concepts AS (
+  SELECT concept_id FROM condition3_mapped
+),
+persons_1 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_2 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_2 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_3 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_3 dc ON co.condition_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT p1.person_id) AS patient_count
+FROM persons_1 p1
+JOIN persons_2 p2 USING (person_id)
+JOIN persons_3 p3 USING (person_id);",,,,
+A032,data_quality.schema_validation,Column 'condition_concept_id' does not exist in table 'drug_exposure'.,1,1,4794,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1740467' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+condition_hierarchy AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id = 432867
+)
+SELECT COUNT(DISTINCT de1.person_id) AS patient_count
+FROM omop.drug_exposure de1
+JOIN omop.drug_exposure de2 ON de1.person_id = de2.person_id
+WHERE de1.drug_concept_id IN (SELECT concept_id FROM drug_hierarchy)
+  AND de2.condition_concept_id IN (SELECT concept_id FROM condition_hierarchy)
+  AND CAST(
+    EXTRACT(epoch FROM (
+      CAST(GREATEST(de1.drug_exposure_start_date, de2.condition_start_date) AS TIMESTAMP) -
+      CAST(LEAST(de1.drug_exposure_start_date, de2.condition_start_date) AS TIMESTAMP)
+    )) / 86400 AS BIGINT
+  ) > 30;",,,,
+A033,data_quality.schema_validation,Column 'conponent_name' does not exist in table 'concept'.,1,1,6979,"SELECT c.concept_id, c.concept_name, c.concept_code, c.vocabulary_id, c.domain_id FROM omop.concept c WHERE c.domain_id = 'Drug' AND c.standard_concept = 'S' AND c.invalid_reason IS NULL AND (LOWER(c.concept_name) LIKE LOWER('%sodium chloride%6 mg/ml%') OR LOWER(c.conponent_name) LIKE LOWER('%sodium chloride%6 mg%')) ORDER BY LENGTH(c.concept_name) LIMIT 10;",,,,
+A034,data_quality.schema_validation,Table 'desc_2' does not exist in OMOP CDM 5.4 schema.,1,1,1530,"WITH
+seed_1 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_source AS (SELECT * FROM seed_1),
+condition1_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_concepts AS (
+  SELECT concept_id FROM condition1_mapped
+),
+seed_2 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_source AS (SELECT * FROM seed_2),
+condition2_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_concepts AS (
+  SELECT concept_id FROM condition2_mapped
+),
+seed_3 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_source AS (SELECT * FROM seed_3),
+condition3_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_concepts AS (
+  SELECT concept_id FROM condition3_mapped
+),
+persons_1 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_2 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_2 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_3 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_3 dc ON co.condition_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT p1.person_id) AS patient_count
+FROM persons_1 p1
+JOIN persons_2 p2 USING (person_id)
+JOIN persons_3 p3 USING (person_id);",,,,
+A035,temporal.date_diff_interval_comparison,`MAX(drug_exposure_start_date) - MIN(drug_exposure_start_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.,1,1,6354,"SELECT COUNT(*) AS patient_count FROM (
+  SELECT person_id,
+         MIN(drug_exposure_start_date) AS min_date,
+         MAX(drug_exposure_start_date) AS max_date,
+         COUNT(DISTINCT drug_concept_id) AS cnt
+  FROM drug_exposure
+  WHERE drug_concept_id IN (1127433, 35605482, 40232756)
+  GROUP BY person_id
+  HAVING COUNT(DISTINCT drug_concept_id) = 3
+     AND (MAX(drug_exposure_start_date) - MIN(drug_exposure_start_date)) <= INTERVAL '30 days'
+) AS sub;",,,,
+A036,data_quality.schema_validation,Column 'condition_start_date' does not exist in table 'drug_exposure'.,1,1,4794,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1740467' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+condition_hierarchy AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id = 432867
+)
+SELECT COUNT(DISTINCT de1.person_id) AS patient_count
+FROM omop.drug_exposure de1
+JOIN omop.drug_exposure de2 ON de1.person_id = de2.person_id
+WHERE de1.drug_concept_id IN (SELECT concept_id FROM drug_hierarchy)
+  AND de2.condition_concept_id IN (SELECT concept_id FROM condition_hierarchy)
+  AND CAST(
+    EXTRACT(epoch FROM (
+      CAST(GREATEST(de1.drug_exposure_start_date, de2.condition_start_date) AS TIMESTAMP) -
+      CAST(LEAST(de1.drug_exposure_start_date, de2.condition_start_date) AS TIMESTAMP)
+    )) / 86400 AS BIGINT
+  ) > 30;",,,,
+A037,data_quality.schema_validation,Table 'ethnicity' does not exist in OMOP CDM 5.4 schema.,1,1,11347,"SELECT p.year_of_birth, e.ethnicity_source_value AS ethnicity, COUNT(*) AS patient_count
+FROM base.person p
+LEFT JOIN base.ethnicity e ON p.ethnicity_concept_id = e.ethnicity_concept_id
+GROUP BY p.year_of_birth, e.ethnicity_source_value
+ORDER BY p.year_of_birth, e.ethnicity_source_value
+LIMIT 1000;",,,,
+A038,anti_patterns.null_comparison_operator,"Incorrect NULL comparison using '=' operator in WHERE clause. NULL comparisons with =, <>, !=, >, <, >=, <= always return UNKNOWN (neither true nor false), causing incorrect query behavior. Use 'IS NULL' or 'IS NOT NULL' instead.",1,1,5691,"WITH cond1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = 'NULL' AND invalid_reason IS NULL
+),
+cond1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+cond2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '836439001' AND invalid_reason IS NULL
+),
+cond2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond2_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond2_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond2_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT co1.person_id) AS patient_count
+FROM omop.condition_occurrence co1
+JOIN omop.condition_occurrence co2 ON co1.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT concept_id FROM cond1_hierarchy)
+  AND co2.condition_concept_id IN (SELECT concept_id FROM cond2_hierarchy)
+  AND CAST(
+    EXTRACT(epoch FROM 
+      CAST(co2.condition_start_date AS TIMESTAMP) - CAST(co1.condition_start_date AS TIMESTAMP)
+    ) / 86400 AS BIGINT
+  ) > 30;",,,,
+A039,data_quality.schema_validation,Table 'conios_relationship' does not exist in OMOP CDM 5.4 schema.,1,1,2255,"WITH condition_source AS (
+    SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '44054006'
+), condition_mapped AS (
+    SELECT concept_id_2 AS concept_id FROM condition_source cs JOIN omop.conios_relationship cr ON cs.concept_id = cr.concept_id_1 WHERE cr.relationship_id = 'Maps to'
+), condition_concepts AS (
+    SELECT DISTINCT ca.descendant_concept_id AS concept_id
+    FROM condition_mapped cm
+    JOIN omop.concept c ON cm.concept_id = c.concept_id
+    JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+), condition_occurrences AS (
+    SELECT co.person_id, co.condition_start_date AS start_date
+    FROM omop.condition_occurrence co
+    JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+), drug_source AS (
+    SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'RxNorm' AND concept_code = '313782'
+), drug_mapped AS (
+    SELECT concept_id_2 AS concept_id FROM drug_source ds JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1 WHERE cr.relationship_id = 'Maps to'
+), drug_concepts AS (
+    SELECT DISTINCT ca.descendant_concept_id AS concept_id
+    FROM drug_mapped dm
+    JOIN omop.concept c ON dm.concept_id = c.concept_id
+    JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+), drug_exposures AS (
+    SELECT de.person_id, de.drug_exposure_start_date AS start_date
+    FROM omop.drug_exposure de
+    JOIN drug_concepts d1 ON de.drug_concept_id = d1.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM condition_occurrences a
+JOIN drug_exposures b ON a.person_id = b.person_id AND b.start_date >= a.start_date;",,,,
+A040,data_quality.schema_validation,Table 'desc_1' does not exist in OMOP CDM 5.4 schema.,1,1,1530,"WITH
+seed_1 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_source AS (SELECT * FROM seed_1),
+condition1_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_concepts AS (
+  SELECT concept_id FROM condition1_mapped
+),
+seed_2 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_source AS (SELECT * FROM seed_2),
+condition2_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_concepts AS (
+  SELECT concept_id FROM condition2_mapped
+),
+seed_3 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_source AS (SELECT * FROM seed_3),
+condition3_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_concepts AS (
+  SELECT concept_id FROM condition3_mapped
+),
+persons_1 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_2 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_2 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_3 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_3 dc ON co.condition_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT p1.person_id) AS patient_count
+FROM persons_1 p1
+JOIN persons_2 p2 USING (person_id)
+JOIN persons_3 p3 USING (person_id);",,,,
+A041,data_quality.schema_validation,Column 'concentration_unit' does not exist in table 'drug_strength'.,1,1,6932,SELECT DISTINCT c.concept_name FROM drug_strength ds JOIN concept c ON ds.drug_concept_id = c.concept_id WHERE ds.concentration_value = 9 AND ds.concentration_unit = 'MG/ML' AND c.concept_name ILIKE '%SODIUM CHLORIDE%';,,,,
+A042,temporal.date_diff_interval_comparison,`dr2.drug_exposure_start_date - dr1.drug_exposure_start_date` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer gt interval'. Compare with an integer day count instead.,1,1,410,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1049621' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1483571' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+WHERE (dr2.drug_exposure_start_date - dr1.drug_exposure_start_date) > INTERVAL '30 days';",,,,
+A043,data_quality.schema_validation,Column 'min_relationship_id' does not exist in table 'concept_ancestor'.,2,2,2112,"WITH source_concept AS (
+  SELECT 1807639::INTEGER AS concept_id
+),
+mapped_concept AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  JOIN source_concept sc ON cr.concept_id_1 = sc.concept_id
+  WHERE cr.relationship_id = 'Maps to'
+    AND cr.invalid_reason IS NULL
+),
+ancestor_concept AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN mapped_concept mc ON ca.descendant_concept_id = mc.concept_id
+  WHERE ca.min_relationship_id = 0
+),
+final_concept AS (
+  SELECT DISTINCT concept_id FROM ancestor_concept
+),
+drug_exp AS (
+  SELECT de.person_id,
+         EXTRACT(YEAR FROM de.drug_exposure_start_date) AS prescription_year
+  FROM omop.drug_exposure de
+  JOIN final_concept fc ON de.drug_concept_id = fc.concept_id
+  WHERE de.invalid_reason IS NULL
+)
+SELECT prescription_year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exp
+GROUP BY prescription_year
+ORDER BY prescription_year;",2163,"WITH condition_seed AS (
+  SELECT 201826 AS concept_id
+),
+condition_expanded AS (
+  SELECT ca.ancestor_concept_id AS condition_concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition_seed cs ON ca.descendant_concept_id = cs.concept_id
+  WHERE ca.min_relationship_id = 0
+),
+cond AS (
+  SELECT co.person_id, EXTRACT(YEAR FROM co.condition_start_date) AS year_of_diagnosis
+  FROM omop.condition_occurrence co
+  JOIN condition_expanded ce ON co.condition_concept_id = ce.condition_concept_id
+  WHERE co.condition_start_date IS NOT NULL
+)
+SELECT year_of_diagnosis, COUNT(DISTINCT person_id) AS patient_count
+FROM cond
+GROUP BY year_of_diagnosis
+ORDER BY year_of_diagnosis;",,
+A044,data_quality.schema_validation,Column 'residence_state' does not exist in table 'person'.,1,1,9514,"SELECT COALESCE(p.residence_state, 'unknown') AS residence_state_location, COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+GROUP BY residence_state_location
+LIMIT 1000;",,,,
+A045,data_quality.schema_validation,Column 'condition_occurrence_date' does not exist in table 'condition_occurrence'.,1,1,2997,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1049621' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+cond_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '59621000' AND invalid_reason IS NULL
+),
+cond_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN omop.condition_occurrence co ON de.person_id = co.person_id
+WHERE de.drug_concept_id IN (SELECT concept_id FROM drug_concepts)
+  AND co.condition_concept_id IN (SELECT concept_id FROM cond_concepts)
+  AND co.condition_occurrence_date < de.drug_exposure_start_date;",,,,
+A046,data_quality.schema_validation,Column 'state' does not exist in table 'person'.,17,17,9522,"SELECT g.concept_name AS gender, p.state, COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+LEFT JOIN base.concept g ON p.gender_concept_id = g.concept_id
+GROUP BY g.concept_name, p.state
+LIMIT 1000;",10592,"WITH appendicitis_concept AS (
+  SELECT concept_id
+  FROM concept
+  WHERE LOWER(concept_name) = 'appendicitis'
+    AND domain_id = 'Condition'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+  LIMIT 1
+),
+appendicitis_descendants AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM concept_ancestor ca
+  WHERE ca.ancestor_concept_id = (SELECT concept_id FROM appendicitis_concept)
+),
+appendicitis_patients AS (
+  SELECT DISTINCT co.person_id
+  FROM condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM appendicitis_descendants)
+),
+patients_unknown_state AS (
+  SELECT person_id
+  FROM person
+  WHERE LOWER(state) = 'unknown'
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM appendicitis_patients p
+INNER JOIN patients_unknown_state s ON p.person_id = s.person_id
+LIMIT 1000;",10594,"WITH sprain_ankle_concepts AS (
+    SELECT concept_id
+    FROM base.concept
+    WHERE LOWER(concept_name) = 'sprain of ankle'
+      AND domain_id = 'Condition'
+      AND invalid_reason IS NULL
+),
+ankle_sprain_patients AS (
+    SELECT DISTINCT person_id
+    FROM base.condition_occurrence
+    WHERE condition_concept_id IN (SELECT concept_id FROM sprain_ankle_concepts)
+),
+unknown_state_patients AS (
+    SELECT person_id
+    FROM base.person
+    WHERE LOWER(state) = 'unknown'
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM ankle_sprain_patients p
+INNER JOIN unknown_state_patients us ON p.person_id = us.person_id
+LIMIT 1000;"
+A047,data_quality.schema_validation,Table 'condition' does not exist in OMOP CDM 5.4 schema.,1,1,7652,"WITH seed_concepts AS (
+  SELECT concept_id FROM condition WHERE concept_code = '9414007' AND vocabulary_id = 'SNOMED' AND invalid_reason IS NULL
+),
+standard_concepts AS (
+  SELECT cr.concept_id_2 as concept_id
+  FROM seed_concepts sc
+  JOIN concept_relationship cr ON sc.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+  UNION
+  SELECT concept_id FROM seed_concepts WHERE concept_id IN (
+    SELECT concept_id FROM concept WHERE standard_concept = 'S'
+  )
+)
+SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+WHERE co.condition_concept_id IN (SELECT concept_id FROM standard_concepts)
+AND EXTRACT(YEAR FROM co.condition_start_date) - EXTRACT(YEAR FROM p.birth_datetime) = 36
+LIMIT 1000;",,,,
+A048,temporal.date_diff_interval_comparison,`b.start_date - a.start_date` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer gt interval'. Compare with an integer day count instead.,1,1,498,"WITH
+seed_1 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='59621000' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+seed_2 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='42343007' AND invalid_reason IS NULL
+),
+std_2 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_2 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_2 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_2 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+a AS (
+  SELECT person_id, condition_start_date::date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN desc_1 d1 ON co.condition_concept_id=d1.concept_id
+),
+b AS (
+  SELECT person_id, condition_start_date::date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN desc_2 d2 ON co.condition_concept_id=d2.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM a
+JOIN b ON a.person_id = b.person_id
+WHERE (b.start_date - a.start_date) > INTERVAL '30 days';",,,,
+A049,data_quality.schema_validation,Table 'drug_concept' does not exist in OMOP CDM 5.4 schema.,1,1,9862,"WITH amlodipine_concept AS (
+  SELECT concept_id FROM drug_concept WHERE concept_name = 'amlodipine 5 MG Oral Tablet' AND standard_concept = 'S' AND invalid_reason IS NULL
+),
+acetaminophen_hydrocodone_concept AS (
+  SELECT concept_id FROM drug_concept WHERE concept_name = 'acetaminophen 750 MG / hydrocodone bitartrate 7.5 MG Oral Tablet' AND standard_concept = 'S' AND invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN drug_exposure de1 ON p.person_id = de1.person_id
+INNER JOIN drug_exposure de2 ON p.person_id = de2.person_id
+WHERE de1.drug_concept_id IN (SELECT concept_id FROM amlodipine_concept)
+  AND de2.drug_concept_id IN (SELECT concept_id FROM acetaminophen_hydrocodone_concept)
+  AND ABS(julianday(de1.drug_exposure_start_date) - julianday(de2.drug_exposure_start_date)) <= 30
+LIMIT 1000;",,,,
+A050,data_quality.schema_validation,Column 'concept_idansen' does not exist in table 'concept_relationship'.,1,1,2220,"WITH condition_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '55822004'
+),
+condition_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM condition_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_idansen
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+condition_occurrences AS (
+  SELECT co.person_id, co.condition_start_date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+drug_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'RxNorm' AND concept_code = '1658259'
+),
+drug_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+drug_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT d.person_id) AS patient_count
+FROM condition_source csrc
+JOIN condition_mapped cm ON csrc.concept_id = cm.concept_id
+JOIN condition_concepts ccon ON cm.concept_id = ccon.concept_id
+JOIN condition_occurrences c ON c.person_id = ccon.person_id
+JOIN drug_exposures d ON c.person_id = d.person_id
+WHERE CAST(EXTRACT(epoch FROM CAST(d.start_date AS TIMESTAMP) - CAST(c.start_date AS TIMESTAMP)) / 86400 AS BIGINT) > 30;",,,,
+A051,data_quality.schema_validation,Column 'standard_concept' does not exist in table 'concept_ancestor'.,1,1,1411,"WITH condition1_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '271737000' AND c.invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM condition1_source s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to'
+),
+condition1_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition1_mapped cm ON ca.ancestor_concept_id = cm.standard_id
+  WHERE ca.standard_concept = 'S' AND ca.domain_id = 'Condition'
+),
+condition2_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '59621000' AND c.invalid_reason IS NULL
+),
+condition2_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM condition2_source s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to'
+),
+condition2_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition2_mapped cm ON ca.ancestor_concept_id = cm.standard_id
+  WHERE ca.standard_concept = 'S' AND ca.domain_id = 'Condition'
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;",,,,
+A052,data_quality.schema_validation,Column 'location_state' does not exist in table 'person'.,1,1,11223,"WITH essential_hypertension AS (
+  SELECT concept_id
+  FROM concept
+  WHERE LOWER(concept_name) LIKE '%essential hypertension%'
+    AND domain_id = 'Condition'
+    AND invalid_reason IS NULL
+    AND standard_concept = 'S'
+), 
+condition_patients AS (
+  SELECT DISTINCT co.person_id
+  FROM base.condition_occurrence co
+  INNER JOIN essential_hypertension eh ON co.condition_concept_id = eh.concept_id
+)
+SELECT COUNT(DISTINCT p.person_id) AS num_people
+FROM base.person p
+INNER JOIN condition_patients cp ON p.person_id = cp.person_id
+WHERE LOWER(COALESCE(p.location_state, 'Unknown')) = 'unknown'
+LIMIT 1000;",,,,
+A053,data_quality.schema_validation,Table 'drug1_mscar' does not exist in OMOP CDM 5.4 schema.,1,1,1902,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1049621' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mScar
+  JOIN omop.concept c ON drug1_mapped.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1483571' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+drug1_exposures AS (
+  SELECT dr.person_id, dr.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure dr
+  JOIN drug1_concepts d1 ON dr.drug_concept_id = d1.concept_id
+),
+drug2_exposures AS (
+  SELECT dr.person_id, dr.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure dr
+  JOIN drug2_concepts d2 ON dr.drug_concept_id = d2.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM drug1_exposures a
+JOIN drug2_exposures b ON a.person_id = b.person_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(GREATEST(a.start_date, b.start_date) AS TIMESTAMP) -
+    CAST(LEAST(a.start_date, b.start_date) AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) <= 30;",,,,
+A054,data_quality.schema_validation,Column 'state_concept_id' does not exist in table 'person'.,1,1,10595,"SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+WHERE c.concept_name LIKE '%Perennial allergic rhinitis with seasonal variation%'
+AND c.domain_id = 'Condition'
+AND (p.state = 'Unknown' OR p.state_concept_id IN (
+   SELECT concept_id FROM concept WHERE concept_name = 'Unknown' AND domain_id = 'State'
+))
+LIMIT 1000;",,,,
+A055,temporal.date_diff_interval_comparison,"`GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date) - LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.",1,1,6353,"SELECT COUNT(DISTINCT de1.person_id) AS patient_count
+FROM drug_exposure de1
+JOIN drug_exposure de2 ON de1.person_id = de2.person_id
+JOIN drug_exposure de3 ON de1.person_id = de3.person_id
+WHERE de1.drug_concept_id = 938330
+  AND de2.drug_concept_id = 19135374
+  AND de3.drug_concept_id = 44784779
+  AND (GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date) - LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date)) <= INTERVAL '30 days';",,,,
+A056,data_quality.schema_validation,Column 'death_date' does not exist in table 'person'.,1,1,11219,"WITH hyperlipidemia_concept AS (
+  SELECT concept_id
+  FROM concept
+  WHERE LOWER(concept_name) LIKE '%hyperlipidemia%'
+    AND domain_id = 'Condition'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+  LIMIT 1
+),
+all_descendants AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM concept_ancestor ca
+  JOIN hyperlipidemia_concept hc ON ca.ancestor_concept_id = hc.concept_id
+),
+hyperlipidemia_patients AS (
+  SELECT co.person_id
+  FROM base.condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM all_descendants)
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+JOIN hyperlipidemia_patients hp ON p.person_id = hp.person_id
+WHERE FLOOR(((EXTRACT(YEAR FROM coalesce(MIN(p.death_date), CURRENT_DATE)) - p.year_of_birth))) = 45
+LIMIT 1000;",,,,
+A057,data_quality.schema_validation,Table 'condition_ancestor' does not exist in OMOP CDM 5.4 schema.,1,1,7693,"WITH ca AS (
+  SELECT descendant_concept_id FROM condition_ancestor
+  WHERE ancestor_concept_id = 317576 -- Coronary arteriosclerosis
+),
+mi AS (
+  SELECT descendant_concept_id FROM condition_ancestor
+  WHERE ancestor_concept_id = 4329847 -- Myocardial infarction
+),
+coronary AS (
+  SELECT person_id, condition_start_date AS ca_date
+  FROM condition_occurrence
+  WHERE condition_concept_id IN (SELECT descendant_concept_id FROM ca)
+),
+mi AS (
+  SELECT person_id, condition_start_date AS mi_date
+  FROM condition_occurrence
+  WHERE condition_concept_id IN (SELECT descendant_concept_id FROM mi)
+)
+SELECT COUNT(DISTINCT coronary.person_id) AS patient_count
+FROM coronary
+JOIN mi ON coronary.person_id = mi.person_id
+WHERE mi.mi_date > coronary.ca_date
+LIMIT 1000;",,,,
+A058,data_quality.schema_validation,Column 'invalid_reason' does not exist in table 'drug_exposure'.,9,9,2072,"WITH seed AS (
+ SELECT 19135374 AS concept_id
+),
+descendants AS (
+ SELECT descendant_concept_id AS concept_id
+ FROM omop.concept_ancestor
+ WHERE ancestor_concept_id = (SELECT concept_id FROM seed)
+   AND invalid_reason IS NULL
+),
+drug_concepts AS (
+ SELECT concept_id FROM seed
+ UNION
+ SELECT concept_id FROM descendants
+),
+drug_expos AS (
+ SELECT de.person_id, de.drug_exposure_start_date
+ FROM omop.drug_exposure de
+ JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+ WHERE de.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM drug_exposure_start_date) AS prescription_year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM drug_expos
+GROUP BY prescription_year
+ORDER BY prescription_year;",2076,"WITH drug_seed AS (
+  SELECT 313782 AS concept_id
+),
+drug_ancestor AS (
+  SELECT ca.descendant_concept_id AS drug_concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.ancestor_concept_id = ds.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_exposure AS (
+  SELECT de.person_id, EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT drug_concept_id FROM drug_ancestor)
+    AND de.invalid_reason IS NULL
+)
+SELECT year, COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exposure
+GROUP BY year
+ORDER BY year;",2100,"WITH drug_seed AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '1049621'
+    AND vocabulary_id = 'RxNorm'
+    AND invalid_reason IS NULL
+),
+drug_hierarchy AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.ancestor_concept_id = ds.concept_id
+),
+drug_expos AS (
+  SELECT person_id, drug_exposure_start_date
+  FROM omop.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT concept_id FROM drug_hierarchy)
+    AND de.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM drug_exposure_start_date) AS year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM drug_expos
+GROUP BY year
+ORDER BY year;"
+A059,temporal.date_diff_interval_comparison,"`GREATEST(d1.start_date, d2.start_date, d3.start_date) - LEAST(d1.start_date, d2.start_date, d3.start_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.",2,2,850,"WITH
+-- Drug 1 hierarchy (sennosides, USP 8.6 MG Oral Tablet)
+ drug1_source AS (
+   SELECT concept_id FROM omop.concept
+   WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+ ),
+ drug1_mapped AS (
+   SELECT concept_id_2 AS concept_id FROM drug1_source ds
+   JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+   WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+ ),
+ drug1_concepts AS (
+   SELECT DISTINCT ca.descendant_concept_id AS concept_id
+   FROM drug1_mapped dm
+   JOIN omop.concept c ON dm.concept_id=c.concept_id
+   JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+   WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+ ),
+-- Drug 2 hierarchy (bisacodyl 10 MG Rectal Suppository)
+ drug2_source AS (
+   SELECT concept_id FROM omop.concept
+   WHERE vocabulary_id='RxNorm' AND concept_code='198509' AND invalid_reason IS NULL
+ ),
+ drug2_mapped AS (
+   SELECT concept_id_2 AS concept_id FROM drug2_source ds
+   JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+   WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+ ),
+ drug2_concepts AS (
+   SELECT DISTINCT ca.descendant_concept_id AS concept_id
+   FROM drug2_mapped dm
+   JOIN omop.concept c ON dm.concept_id=c.concept_id
+   JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+   WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+ ),
+-- Drug 3 hierarchy (docusate sodium 100 MG Oral Capsule)
+ drug3_source AS (
+   SELECT concept_id FROM omop.concept
+   WHERE vocabulary_id='RxNorm' AND concept_code='1483571' AND invalid_reason IS NULL
+ ),
+ drug3_mapped AS (
+   SELECT concept_id_2 AS concept_id FROM drug3_source ds
+   JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+   WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+ ),
+ drug3_concepts AS (
+   SELECT DISTINCT ca.descendant_concept_id AS concept_id
+   FROM drug3_mapped dm
+   JOIN omop.concept c ON dm.concept_id=c.concept_id
+   JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+   WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+ ),
+-- Exposures for each drug
+ drug1_exp AS (
+   SELECT person_id, drug_exposure_start_date::date AS start_date
+   FROM omop.drug_exposure de
+   JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+ ),
+ drug2_exp AS (
+   SELECT person_id, drug_exposure_start_date::date AS start_date
+   FROM omop.drug_exposure de
+   JOIN drug2_concepts dc ON de.drug_concept_id=dc.concept_id
+ ),
+ drug3_exp AS (
+   SELECT person_id, drug_exposure_start_date::date AS start_date
+   FROM omop.drug_exposure de
+   JOIN drug3_concepts dc ON de.drug_concept_id=dc.concept_id
+ )
+SELECT COUNT(DISTINCT d1.person_id) AS patient_count
+FROM drug1_exp d1
+JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+JOIN drug3_exp d3 ON d1.person_id = d3.person_id
+WHERE (GREATEST(d1.start_date, d2.start_date, d3.start_date) - LEAST(d1.start_date, d2.start_date, d3.start_date)) <= INTERVAL '30 days';",851,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to'
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='847630' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to'
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+
+drug3_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='1115005' AND invalid_reason IS NULL
+),
+drug3_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug3_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to'
+),
+drug3_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug3_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+
+drug1_exp AS (
+  SELECT person_id, drug_exposure_start_date AS start_date FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+
+drug2_exp AS (
+  SELECT person_id, drug_exposure_start_date AS start_date FROM omop.drug_exposure de
+  JOIN drug2_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+
+drug3_exp AS (
+  SELECT person_id, drug_exposure_start_date AS start_date FROM omop.drug_exposure de
+  JOIN drug3_concepts dc ON de.drug_concept_id=dc.concept_id
+)
+SELECT COUNT(DISTINCT d1.person_id) AS patient_count
+FROM drug1_exp d1
+JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+JOIN drug3_exp d3 ON d1.person_id = d3.person_id
+WHERE (GREATEST(d1.start_date, d2.start_date, d3.start_date) - LEAST(d1.start_date, d2.start_date, d3.start_date)) <= INTERVAL '30 days';",,
+A060,data_quality.schema_validation,Column 'invalid_reason' does not exist in table 'concept_ancestor'.,37,37,2069,"WITH src_drug AS (
+  SELECT concept_id FROM omop.concept
+  WHERE concept_code = '1658259' AND vocabulary_id = 'RxNorm' AND domain_id = 'Drug' AND invalid_reason IS NULL
+),
+drug_hierarchy AS (
+  SELECT descendant_concept_id AS drug_concept_id
+  FROM omop.concept_ancestor ca
+  JOIN src_drug sd ON ca.ancestor_concept_id = sd.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_expos AS (
+  SELECT person_id, EXTRACT(YEAR FROM drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT drug_concept_id FROM drug_hierarchy)
+)
+SELECT year, COUNT(DISTINCT person_id) AS patient_count
+FROM drug_expos
+GROUP BY year
+ORDER BY year;",2072,"WITH seed AS (
+ SELECT 19135374 AS concept_id
+),
+descendants AS (
+ SELECT descendant_concept_id AS concept_id
+ FROM omop.concept_ancestor
+ WHERE ancestor_concept_id = (SELECT concept_id FROM seed)
+   AND invalid_reason IS NULL
+),
+drug_concepts AS (
+ SELECT concept_id FROM seed
+ UNION
+ SELECT concept_id FROM descendants
+),
+drug_expos AS (
+ SELECT de.person_id, de.drug_exposure_start_date
+ FROM omop.drug_exposure de
+ JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+ WHERE de.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM drug_exposure_start_date) AS prescription_year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM drug_expos
+GROUP BY prescription_year
+ORDER BY prescription_year;",2076,"WITH drug_seed AS (
+  SELECT 313782 AS concept_id
+),
+drug_ancestor AS (
+  SELECT ca.descendant_concept_id AS drug_concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.ancestor_concept_id = ds.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_exposure AS (
+  SELECT de.person_id, EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT drug_concept_id FROM drug_ancestor)
+    AND de.invalid_reason IS NULL
+)
+SELECT year, COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exposure
+GROUP BY year
+ORDER BY year;"
+A061,data_quality.schema_validation,Column 'person_id_birth_date' does not exist in table 'condition_occurrence'.,1,1,10617,"WITH base_cohort AS (
+  -- Previous cohort: race White
+  SELECT DISTINCT person_id
+  FROM base.person
+  WHERE race_concept_id = (
+    SELECT concept_id FROM base.concept
+    WHERE lower(concept_name) = 'white' AND domain_id = 'Race' AND invalid_reason IS NULL
+    LIMIT 1
+  )
+),
+miscarriage_patients AS (
+  -- Find 'Miscarriage' condition concept IDs
+  SELECT ca.descendant_concept_id AS miscarriage_concept_id
+  FROM base.concept c
+  JOIN base.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE lower(c.concept_name) = 'miscarriage'
+    AND c.domain_id = 'Condition'
+    AND c.invalid_reason IS NULL
+),
+first_trimester_miscarriage AS (
+  SELECT DISTINCT co.person_id
+  FROM base.condition_occurrence co
+  JOIN miscarriage_patients mp ON co.condition_concept_id = mp.miscarriage_concept_id
+  WHERE co.condition_start_date IS NOT NULL
+    AND co.condition_status_concept_id IS NULL -- Use status if available, here none specified
+    
+    AND co.condition_start_date <= (co.person_id_birth_date + INTERVAL '13 week') -- Approximate first trimester (13 weeks from birth)
+)
+SELECT COUNT(DISTINCT bc.person_id) AS miscarriage_first_trimester_white
+FROM base_cohort bc
+INNER JOIN first_trimester_miscarriage ftm ON bc.person_id = ftm.person_id
+LIMIT 1000;",,,,
+A062,data_quality.schema_validation,Column 'concept_id_1' does not exist in table 'concept_ancestor'.,5,5,1345,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1740467' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug1_mapped dm ON ca.concept_id_1 = dm.concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '313782' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug2_mapped dm ON ca.concept_id_1 = dm.concept_id
+)
+SELECT COUNT(DISTINCT dr2.person_id) AS patient_count
+FROM omop.drug_exposure dr2
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+JOIN omop.drug_exposure dr1 ON dr2.person_id = dr1.person_id
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",1695,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '36387' AND vocabulary_id = 'RxNorm'
+), drug_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM drug_source)
+    AND cr.relationship_id = 'Maps to'
+), drug_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept_ancestor ca ON ca.concept_id_1 = dm.concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id;",1712,"WITH
+  drug1_source AS (
+    SELECT * FROM omop.concept WHERE concept_code = '36387' AND vocabulary_id = 'RxNorm'
+  ),
+  drug1_mapped AS (
+    SELECT * FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Has RxNorm Equivalent'
+  ),
+  drug1_concepts AS (
+    SELECT ca.concept_id_2 AS concept_id
+    FROM drug1_mapped dm
+    JOIN omop.concept_ancestor ca ON dm.concept_id_2 = ca.concept_id_1
+  ),
+  drug2_source AS (
+    SELECT * FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+  ),
+  drug2_mapped AS (
+    SELECT * FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Has RxNorm Equivalent'
+  ),
+  drug2_concepts AS (
+    SELECT ca.concept_id_2 AS concept_id
+    FROM drug2_mapped dm
+    JOIN omop.concept_ancestor ca ON dm.concept_id_2 = ca.concept_id_1
+  ),
+  drug3_source AS (
+    SELECT * FROM omop.concept WHERE concept_code = '1740467' AND vocabulary_id = 'RxNorm'
+  ),
+  drug3_mapped AS (
+    SELECT * FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug3_source) AND relationship_id = 'Has RxNorm Equivalent'
+  ),
+  drug3_concepts AS (
+    SELECT ca.concept_id_2 AS concept_id
+    FROM drug3_mapped dm
+    JOIN omop.concept_ancestor ca ON dm.concept_id_2 = ca.concept_id_1
+  )
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN omop.drug_exposure dr3 ON dr1.person_id = dr3.person_id
+JOIN drug1_concepts dc1 ON dr1.drug_concept_id = dc1.concept_id
+JOIN drug2_concepts dc2 ON dr2.drug_concept_id = dc2.concept_id
+JOIN drug3_concepts dc3 ON dr3.drug_concept_id = dc3.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM (
+    GREATEST(dr1.drug_exposure_start_date, dr2.drug_exposure_start_date, dr3.drug_exposure_start_date) -
+    LEAST(dr1.drug_exposure_start_date, dr2.drug_exposure_start_date, dr3.drug_exposure_start_date)
+  )) / 86400 AS BIGINT
+) <= 30;"
+A063,data_quality.schema_validation,Column 'location_source_value' does not exist in table 'person'.,1,1,10607,"WITH hypertension_concepts AS (
+  SELECT concept_id FROM base.concept 
+  WHERE LOWER(concept_name) = 'essential hypertension' 
+    AND domain_id = 'Condition' 
+    AND invalid_reason IS NULL
+), 
+base_cohort AS (
+  SELECT DISTINCT co.person_id 
+  FROM base.condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM hypertension_concepts)
+),
+person_state_unknown AS (
+  SELECT person_id 
+  FROM base.person
+  WHERE LOWER(location_source_value) = 'unknown' OR LOWER(state) = 'unknown'
+)
+SELECT COUNT(DISTINCT bc.person_id) AS patient_count
+FROM base_cohort bc
+INNER JOIN person_state_unknown psu ON bc.person_id = psu.person_id
+LIMIT 1000;",,,,
+A064,joins.concept_relationship_concept_join_validation,Semantic mismatch: alias 'c2' implies target concept (expected concept_id_2) but join uses concept_id_1.,1,1,11654,"WITH
+  mapped1 AS (
+    SELECT cr.concept_id_2 AS std_id
+    FROM base.concept_relationship cr
+    JOIN base.concept c1 ON c1.concept_id = cr.concept_id_1
+    WHERE c1.vocabulary_id='RxNorm'
+      AND c1.concept_code='308136'
+      AND cr.relationship_id='Maps to'
+      AND cr.invalid_reason IS NULL
+  ),
+  ancestors1 AS (
+    SELECT ca.descendant_concept_id
+    FROM base.concept_ancestor ca
+    JOIN mapped1 m ON ca.ancestor_concept_id = m.std_id
+  ),
+  drug1 AS (
+    SELECT de.person_id, de.drug_exposure_start_date
+    FROM base.drug_exposure de
+    WHERE de.drug_concept_id IN (SELECT descendant_concept_id FROM ancestors1)
+  ),
+  mapped2 AS (
+    SELECT cr.concept_id_2 AS std_id
+    FROM base.concept_relationship cr
+    JOIN base.concept c2 ON c2.concept_id = cr.concept_id_1
+    WHERE c2.vocabulary_id='RxNorm'
+      AND c2.concept_code='314076'
+      AND cr.relationship_id='Maps to'
+      AND cr.invalid_reason IS NULL
+  ),
+  ancestors2 AS (
+    SELECT ca.descendant_concept_id
+    FROM base.concept_ancestor ca
+    JOIN mapped2 m ON ca.ancestor_concept_id = m.std_id
+  ),
+  drug2 AS (
+    SELECT de.person_id, de.drug_exposure_start_date
+    FROM base.drug_exposure de
+    WHERE de.drug_concept_id IN (SELECT descendant_concept_id FROM ancestors2)
+  ),
+  pairs AS (
+    SELECT DISTINCT d1.person_id
+    FROM drug1 d1
+    JOIN drug2 d2 ON d1.person_id = d2.person_id
+    WHERE ABS(d1.drug_exposure_start_date - d2.drug_exposure_start_date) <= 60
+  )
+SELECT COUNT(*) AS patient_count
+FROM pairs
+LIMIT 1000;",,,,

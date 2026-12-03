@@ -1,0 +1,217 @@
+{
+  "date": "2026-10-11T14:50:02",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results/synthea-remote/gpt-4.1-azure/records.jsonl --no-detection",
+  "inputs": {
+    "studies/study2/results/synthea-remote/gpt-4.1-azure/records.jsonl": "f95034f04d98872e5c45c34ee06c01acbe7335b70dc09e299e2d4fea1af61f63",
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f"
+  },
+  "study": "S2_analysis",
+  "endpoint": "synthea-remote",
+  "records": "studies/study2/results/synthea-remote/gpt-4.1-azure/records.jsonl",
+  "n_questions": 544,
+  "n_clusters": 55,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.8676470588235294,
+      "correct_base": 0.8676470588235294,
+      "executes": 0.9613970588235294,
+      "silent_wrong": 0.09375,
+      "mean_rounds": 0.0,
+      "final_failures": 21,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.8988970588235294,
+      "correct_base": 0.8988970588235294,
+      "executes": 1.0,
+      "silent_wrong": 0.10110294117647059,
+      "mean_rounds": 0.04779411764705882,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2": {
+      "correct_all": 0.9117647058823529,
+      "correct_base": 0.9117647058823529,
+      "executes": 0.9650735294117647,
+      "silent_wrong": 0.05330882352941176,
+      "mean_rounds": 0.14705882352941177,
+      "final_failures": 19,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.9411764705882353,
+      "correct_base": 0.9411764705882353,
+      "executes": 1.0,
+      "silent_wrong": 0.058823529411764705,
+      "mean_rounds": 0.19117647058823528,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2e": {
+      "correct_all": 0.8694852941176471,
+      "correct_base": 0.8694852941176471,
+      "executes": 0.9650735294117647,
+      "silent_wrong": 0.09558823529411764,
+      "mean_rounds": 0.0055147058823529415,
+      "final_failures": 19,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2E": {
+      "correct_all": 0.8694852941176471,
+      "correct_base": 0.8694852941176471,
+      "executes": 0.9650735294117647,
+      "silent_wrong": 0.09558823529411764,
+      "mean_rounds": 0.0055147058823529415,
+      "final_failures": 19,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A4": {
+      "correct_all": 0.8988970588235294,
+      "correct_base": 0.8988970588235294,
+      "executes": 1.0,
+      "silent_wrong": 0.10110294117647059,
+      "mean_rounds": 0.04779411764705882,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 0,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A2-A1": {
+      "status": "confirmatory",
+      "rd": 0.012867647058823529,
+      "ci": [
+        -0.044897959183673466,
+        0.09001956947162426
+      ],
+      "b": 28,
+      "c": 21,
+      "mde": 0.036000000000000025
+    },
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.042279411764705885,
+      "ci": [
+        -0.009615384615384616,
+        0.11507936507936507
+      ],
+      "b": 28,
+      "c": 5,
+      "mde": 0.030000000000000023
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.03125,
+      "ci": [
+        0.013592233009708738,
+        0.053465346534653464
+      ],
+      "b": 17,
+      "c": 0,
+      "mde": 0.021500000000000016
+    },
+    "A2-A0": {
+      "status": "exploratory",
+      "rd": 0.04411764705882353,
+      "ci": [
+        -0.007662835249042145,
+        0.11545988258317025
+      ],
+      "b": 29,
+      "c": 5,
+      "mde": 0.030000000000000023
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.07352941176470588,
+      "ci": [
+        0.018151815181518153,
+        0.14135021097046413
+      ],
+      "b": 45,
+      "c": 5,
+      "mde": 0.036500000000000025
+    },
+    "A2e-A0": {
+      "status": "exploratory",
+      "rd": 0.001838235294117647,
+      "ci": [
+        0.0,
+        0.006521739130434782
+      ],
+      "b": 1,
+      "c": 0,
+      "mde": 0.002
+    },
+    "A2E-A1": {
+      "status": "exploratory",
+      "rd": -0.029411764705882353,
+      "ci": [
+        -0.05185185185185185,
+        -0.011111111111111112
+      ],
+      "b": 0,
+      "c": 16,
+      "mde": 0.021000000000000015
+    },
+    "A4-A1": {
+      "status": "exploratory",
+      "rd": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ],
+      "b": 0,
+      "c": 0,
+      "mde": null
+    },
+    "A4-A0": {
+      "status": "exploratory",
+      "rd": 0.03125,
+      "ci": [
+        0.012589928057553957,
+        0.053784860557768925
+      ],
+      "b": 17,
+      "c": 0,
+      "mde": 0.021500000000000016
+    }
+  }
+}

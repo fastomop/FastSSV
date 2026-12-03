@@ -1,0 +1,25 @@
+{
+  "per_corpus": [
+    {
+      "corpus": "agent",
+      "statements": 11654,
+      "total_chars": 14813213,
+      "repeats": 2,
+      "seconds_median": 303.88,
+      "seconds_best": 301.977,
+      "statements_per_second": 38.6,
+      "ms_per_statement_mean": 25.912
+    },
+    {
+      "corpus": "expert",
+      "statements": 50963,
+      "total_chars": 22451469,
+      "repeats": 2,
+      "seconds_median": 653.658,
+      "seconds_best": 647.822,
+      "statements_per_second": 78.7,
+      "ms_per_statement_mean": 12.712
+    }
+  ],
+  "combined_statements_per_second": 65.9
+}

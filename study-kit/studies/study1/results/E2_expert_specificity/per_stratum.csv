@@ -1,0 +1,6 @@
+stratum,packages,statements,templates,stmt_any_violation_rate,stmt_any_error_rate,template_any_violation_rate,ci_low,ci_high,template_any_error_rate,err_ci_low,err_ci_high,template_semantic_rate,discordance_rate
+circe_generated,2,42812,1177,0.1554,0.0766,0.7918,0.2203,0.7918,0.0059,0.0,0.006,0.7918,0.0
+darwin_hand_written,3,169,146,0.3728,0.1834,0.4315,0.1481,0.629,0.2123,0.0,0.2632,0.3767,0.0
+dbplyr_runtime,12,4853,4650,0.1624,0.0785,0.1561,0.1294,0.1928,0.0697,0.0594,0.0892,0.1561,0.0541
+hades_hand_written,17,2928,2135,0.3176,0.098,0.3369,0.2105,0.5086,0.1124,0.0346,0.2267,0.1711,0.0037
+ohdsi_query_library,1,201,200,0.4428,0.0547,0.445,0.445,0.445,0.055,0.055,0.055,0.44,0.0

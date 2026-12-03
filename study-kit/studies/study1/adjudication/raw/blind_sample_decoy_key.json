@@ -1,0 +1,922 @@
+{
+ "U-001": {
+  "decoy": false,
+  "orig_item": "U-E142"
+ },
+ "U-002": {
+  "decoy": false,
+  "orig_item": "U-E114"
+ },
+ "U-003": {
+  "decoy": false,
+  "orig_item": "U-A1484"
+ },
+ "U-004": {
+  "decoy": true,
+  "kind": "e3_mutant:concept_swap",
+  "package": "QueryLibrary",
+  "expected_error": "seeded concept_swap mutation (see E3 generator)"
+ },
+ "U-005": {
+  "decoy": false,
+  "orig_item": "U-E136"
+ },
+ "U-006": {
+  "decoy": false,
+  "orig_item": "U-A906"
+ },
+ "U-007": {
+  "decoy": false,
+  "orig_item": "U-A942"
+ },
+ "U-008": {
+  "decoy": false,
+  "orig_item": "U-E100"
+ },
+ "U-009": {
+  "decoy": false,
+  "orig_item": "U-E145"
+ },
+ "U-010": {
+  "decoy": false,
+  "orig_item": "U-E105"
+ },
+ "U-011": {
+  "decoy": true,
+  "kind": "e3_mutant:vocab_insert",
+  "package": "PatientProfiles",
+  "expected_error": "seeded vocab_insert mutation (see E3 generator)"
+ },
+ "U-012": {
+  "decoy": false,
+  "orig_item": "U-E101"
+ },
+ "U-013": {
+  "decoy": false,
+  "orig_item": "U-A11487"
+ },
+ "U-014": {
+  "decoy": false,
+  "orig_item": "U-A6305"
+ },
+ "U-015": {
+  "decoy": false,
+  "orig_item": "U-E198"
+ },
+ "U-016": {
+  "decoy": false,
+  "orig_item": "U-E184"
+ },
+ "U-017": {
+  "decoy": false,
+  "orig_item": "U-E182"
+ },
+ "U-018": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A043",
+  "expected_error": "Column 'min_relationship_id' does not exist in table 'concept_ancestor'."
+ },
+ "U-019": {
+  "decoy": false,
+  "orig_item": "U-E103"
+ },
+ "U-020": {
+  "decoy": false,
+  "orig_item": "U-E121"
+ },
+ "U-021": {
+  "decoy": false,
+  "orig_item": "U-E139"
+ },
+ "U-022": {
+  "decoy": false,
+  "orig_item": "U-E195"
+ },
+ "U-023": {
+  "decoy": false,
+  "orig_item": "U-A11042"
+ },
+ "U-024": {
+  "decoy": false,
+  "orig_item": "U-A4748"
+ },
+ "U-025": {
+  "decoy": true,
+  "kind": "e3_mutant:join_key_break",
+  "package": "Achilles",
+  "expected_error": "seeded join_key_break mutation (see E3 generator)"
+ },
+ "U-026": {
+  "decoy": false,
+  "orig_item": "U-E148"
+ },
+ "U-027": {
+  "decoy": false,
+  "orig_item": "U-E199"
+ },
+ "U-028": {
+  "decoy": false,
+  "orig_item": "U-A7692"
+ },
+ "U-029": {
+  "decoy": false,
+  "orig_item": "U-A7159"
+ },
+ "U-030": {
+  "decoy": false,
+  "orig_item": "U-E167"
+ },
+ "U-031": {
+  "decoy": false,
+  "orig_item": "U-E172"
+ },
+ "U-032": {
+  "decoy": false,
+  "orig_item": "U-A869"
+ },
+ "U-033": {
+  "decoy": false,
+  "orig_item": "U-A6019"
+ },
+ "U-034": {
+  "decoy": true,
+  "kind": "e3_mutant:join_key_break",
+  "package": "Eunomia",
+  "expected_error": "seeded join_key_break mutation (see E3 generator)"
+ },
+ "U-035": {
+  "decoy": false,
+  "orig_item": "U-A8400"
+ },
+ "U-036": {
+  "decoy": false,
+  "orig_item": "U-E197"
+ },
+ "U-037": {
+  "decoy": false,
+  "orig_item": "U-E189"
+ },
+ "U-038": {
+  "decoy": false,
+  "orig_item": "U-A896"
+ },
+ "U-039": {
+  "decoy": false,
+  "orig_item": "U-E165"
+ },
+ "U-040": {
+  "decoy": false,
+  "orig_item": "U-E131"
+ },
+ "U-041": {
+  "decoy": false,
+  "orig_item": "U-A959"
+ },
+ "U-042": {
+  "decoy": false,
+  "orig_item": "U-E155"
+ },
+ "U-043": {
+  "decoy": false,
+  "orig_item": "U-A8038"
+ },
+ "U-044": {
+  "decoy": false,
+  "orig_item": "U-E173"
+ },
+ "U-045": {
+  "decoy": false,
+  "orig_item": "U-A8227"
+ },
+ "U-046": {
+  "decoy": false,
+  "orig_item": "U-A8522"
+ },
+ "U-047": {
+  "decoy": false,
+  "orig_item": "U-A421"
+ },
+ "U-048": {
+  "decoy": false,
+  "orig_item": "U-A3961"
+ },
+ "U-049": {
+  "decoy": false,
+  "orig_item": "U-E123"
+ },
+ "U-050": {
+  "decoy": false,
+  "orig_item": "U-A840"
+ },
+ "U-051": {
+  "decoy": false,
+  "orig_item": "U-A8250"
+ },
+ "U-052": {
+  "decoy": false,
+  "orig_item": "U-E180"
+ },
+ "U-053": {
+  "decoy": false,
+  "orig_item": "U-E135"
+ },
+ "U-054": {
+  "decoy": false,
+  "orig_item": "U-A6413"
+ },
+ "U-055": {
+  "decoy": false,
+  "orig_item": "U-E126"
+ },
+ "U-056": {
+  "decoy": false,
+  "orig_item": "U-A7231"
+ },
+ "U-057": {
+  "decoy": false,
+  "orig_item": "U-A10309"
+ },
+ "U-058": {
+  "decoy": false,
+  "orig_item": "U-A24"
+ },
+ "U-059": {
+  "decoy": false,
+  "orig_item": "U-E125"
+ },
+ "U-060": {
+  "decoy": false,
+  "orig_item": "U-A7949"
+ },
+ "U-061": {
+  "decoy": false,
+  "orig_item": "U-E178"
+ },
+ "U-062": {
+  "decoy": false,
+  "orig_item": "U-E183"
+ },
+ "U-063": {
+  "decoy": false,
+  "orig_item": "U-A2172"
+ },
+ "U-064": {
+  "decoy": false,
+  "orig_item": "U-A4755"
+ },
+ "U-065": {
+  "decoy": false,
+  "orig_item": "U-A2550"
+ },
+ "U-066": {
+  "decoy": false,
+  "orig_item": "U-A1156"
+ },
+ "U-067": {
+  "decoy": false,
+  "orig_item": "U-A7715"
+ },
+ "U-068": {
+  "decoy": false,
+  "orig_item": "U-A8932"
+ },
+ "U-069": {
+  "decoy": false,
+  "orig_item": "U-A10414"
+ },
+ "U-070": {
+  "decoy": false,
+  "orig_item": "U-E156"
+ },
+ "U-071": {
+  "decoy": false,
+  "orig_item": "U-E107"
+ },
+ "U-072": {
+  "decoy": false,
+  "orig_item": "U-E177"
+ },
+ "U-073": {
+  "decoy": false,
+  "orig_item": "U-A7270"
+ },
+ "U-074": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A063",
+  "expected_error": "Column 'location_source_value' does not exist in table 'person'."
+ },
+ "U-075": {
+  "decoy": false,
+  "orig_item": "U-E122"
+ },
+ "U-076": {
+  "decoy": false,
+  "orig_item": "U-E162"
+ },
+ "U-077": {
+  "decoy": false,
+  "orig_item": "U-E117"
+ },
+ "U-078": {
+  "decoy": false,
+  "orig_item": "U-E164"
+ },
+ "U-079": {
+  "decoy": false,
+  "orig_item": "U-E109"
+ },
+ "U-080": {
+  "decoy": false,
+  "orig_item": "U-E190"
+ },
+ "U-081": {
+  "decoy": false,
+  "orig_item": "U-A8392"
+ },
+ "U-082": {
+  "decoy": false,
+  "orig_item": "U-E149"
+ },
+ "U-083": {
+  "decoy": false,
+  "orig_item": "U-A10995"
+ },
+ "U-084": {
+  "decoy": true,
+  "kind": "e3_mutant:concept_swap",
+  "package": "PregnancyIdentifier",
+  "expected_error": "seeded concept_swap mutation (see E3 generator)"
+ },
+ "U-085": {
+  "decoy": false,
+  "orig_item": "U-E185"
+ },
+ "U-086": {
+  "decoy": false,
+  "orig_item": "U-E181"
+ },
+ "U-087": {
+  "decoy": false,
+  "orig_item": "U-E150"
+ },
+ "U-088": {
+  "decoy": false,
+  "orig_item": "U-A1924"
+ },
+ "U-089": {
+  "decoy": false,
+  "orig_item": "U-A10418"
+ },
+ "U-090": {
+  "decoy": false,
+  "orig_item": "U-E130"
+ },
+ "U-091": {
+  "decoy": true,
+  "kind": "e3_mutant:concept_swap",
+  "package": "FeatureExtraction",
+  "expected_error": "seeded concept_swap mutation (see E3 generator)"
+ },
+ "U-092": {
+  "decoy": false,
+  "orig_item": "U-A10942"
+ },
+ "U-093": {
+  "decoy": false,
+  "orig_item": "U-A7891"
+ },
+ "U-094": {
+  "decoy": false,
+  "orig_item": "U-A2480"
+ },
+ "U-095": {
+  "decoy": false,
+  "orig_item": "U-A10780"
+ },
+ "U-096": {
+  "decoy": false,
+  "orig_item": "U-E154"
+ },
+ "U-097": {
+  "decoy": false,
+  "orig_item": "U-A5822"
+ },
+ "U-098": {
+  "decoy": false,
+  "orig_item": "U-A7151"
+ },
+ "U-099": {
+  "decoy": false,
+  "orig_item": "U-E161"
+ },
+ "U-100": {
+  "decoy": false,
+  "orig_item": "U-E128"
+ },
+ "U-101": {
+  "decoy": false,
+  "orig_item": "U-A9815"
+ },
+ "U-102": {
+  "decoy": false,
+  "orig_item": "U-E193"
+ },
+ "U-103": {
+  "decoy": false,
+  "orig_item": "U-E191"
+ },
+ "U-104": {
+  "decoy": true,
+  "kind": "e3_mutant:join_key_break",
+  "package": "DashboardExport",
+  "expected_error": "seeded join_key_break mutation (see E3 generator)"
+ },
+ "U-105": {
+  "decoy": false,
+  "orig_item": "U-A2180"
+ },
+ "U-106": {
+  "decoy": false,
+  "orig_item": "U-A11439"
+ },
+ "U-107": {
+  "decoy": false,
+  "orig_item": "U-A6599"
+ },
+ "U-108": {
+  "decoy": false,
+  "orig_item": "U-A2173"
+ },
+ "U-109": {
+  "decoy": false,
+  "orig_item": "U-A998"
+ },
+ "U-110": {
+  "decoy": false,
+  "orig_item": "U-A10487"
+ },
+ "U-111": {
+  "decoy": true,
+  "kind": "e3_mutant:vocab_insert",
+  "package": "DrugExposureDiagnostics",
+  "expected_error": "seeded vocab_insert mutation (see E3 generator)"
+ },
+ "U-112": {
+  "decoy": false,
+  "orig_item": "U-E196"
+ },
+ "U-113": {
+  "decoy": false,
+  "orig_item": "U-E153"
+ },
+ "U-114": {
+  "decoy": false,
+  "orig_item": "U-A2217"
+ },
+ "U-115": {
+  "decoy": false,
+  "orig_item": "U-E110"
+ },
+ "U-116": {
+  "decoy": false,
+  "orig_item": "U-A10812"
+ },
+ "U-117": {
+  "decoy": false,
+  "orig_item": "U-E160"
+ },
+ "U-118": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A004",
+  "expected_error": "Table 'race_concept' does not exist in OMOP CDM 5.4 schema."
+ },
+ "U-119": {
+  "decoy": false,
+  "orig_item": "U-A10628"
+ },
+ "U-120": {
+  "decoy": false,
+  "orig_item": "U-E124"
+ },
+ "U-121": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A029",
+  "expected_error": "Column 'dose_form_concept_id' does not exist in table 'drug_strength'."
+ },
+ "U-122": {
+  "decoy": false,
+  "orig_item": "U-E129"
+ },
+ "U-123": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A006",
+  "expected_error": "Column 'concept_id' does not exist in table 'drug_exposure'."
+ },
+ "U-124": {
+  "decoy": false,
+  "orig_item": "U-A7157"
+ },
+ "U-125": {
+  "decoy": false,
+  "orig_item": "U-A6"
+ },
+ "U-126": {
+  "decoy": false,
+  "orig_item": "U-A8267"
+ },
+ "U-127": {
+  "decoy": false,
+  "orig_item": "U-E170"
+ },
+ "U-128": {
+  "decoy": false,
+  "orig_item": "U-A11168"
+ },
+ "U-129": {
+  "decoy": false,
+  "orig_item": "U-A11205"
+ },
+ "U-130": {
+  "decoy": false,
+  "orig_item": "U-A6316"
+ },
+ "U-131": {
+  "decoy": false,
+  "orig_item": "U-A10245"
+ },
+ "U-132": {
+  "decoy": false,
+  "orig_item": "U-E143"
+ },
+ "U-133": {
+  "decoy": false,
+  "orig_item": "U-E168"
+ },
+ "U-134": {
+  "decoy": false,
+  "orig_item": "U-E186"
+ },
+ "U-135": {
+  "decoy": false,
+  "orig_item": "U-A19"
+ },
+ "U-136": {
+  "decoy": false,
+  "orig_item": "U-A8936"
+ },
+ "U-137": {
+  "decoy": false,
+  "orig_item": "U-A10522"
+ },
+ "U-138": {
+  "decoy": false,
+  "orig_item": "U-E144"
+ },
+ "U-139": {
+  "decoy": false,
+  "orig_item": "U-E104"
+ },
+ "U-140": {
+  "decoy": false,
+  "orig_item": "U-E137"
+ },
+ "U-141": {
+  "decoy": false,
+  "orig_item": "U-E140"
+ },
+ "U-142": {
+  "decoy": false,
+  "orig_item": "U-A5114"
+ },
+ "U-143": {
+  "decoy": false,
+  "orig_item": "U-A10417"
+ },
+ "U-144": {
+  "decoy": false,
+  "orig_item": "U-A8354"
+ },
+ "U-145": {
+  "decoy": false,
+  "orig_item": "U-A8209"
+ },
+ "U-146": {
+  "decoy": false,
+  "orig_item": "U-A11260"
+ },
+ "U-147": {
+  "decoy": false,
+  "orig_item": "U-E187"
+ },
+ "U-148": {
+  "decoy": false,
+  "orig_item": "U-A8521"
+ },
+ "U-149": {
+  "decoy": false,
+  "orig_item": "U-A7416"
+ },
+ "U-150": {
+  "decoy": false,
+  "orig_item": "U-E112"
+ },
+ "U-151": {
+  "decoy": false,
+  "orig_item": "U-E169"
+ },
+ "U-152": {
+  "decoy": true,
+  "kind": "e3_mutant:concept_swap",
+  "package": "Eunomia",
+  "expected_error": "seeded concept_swap mutation (see E3 generator)"
+ },
+ "U-153": {
+  "decoy": false,
+  "orig_item": "U-E127"
+ },
+ "U-154": {
+  "decoy": false,
+  "orig_item": "U-A44"
+ },
+ "U-155": {
+  "decoy": false,
+  "orig_item": "U-E188"
+ },
+ "U-156": {
+  "decoy": false,
+  "orig_item": "U-E133"
+ },
+ "U-157": {
+  "decoy": false,
+  "orig_item": "U-A8043"
+ },
+ "U-158": {
+  "decoy": false,
+  "orig_item": "U-A10772"
+ },
+ "U-159": {
+  "decoy": false,
+  "orig_item": "U-E194"
+ },
+ "U-160": {
+  "decoy": false,
+  "orig_item": "U-E102"
+ },
+ "U-161": {
+  "decoy": false,
+  "orig_item": "U-A10531"
+ },
+ "U-162": {
+  "decoy": false,
+  "orig_item": "U-A9753"
+ },
+ "U-163": {
+  "decoy": false,
+  "orig_item": "U-E134"
+ },
+ "U-164": {
+  "decoy": false,
+  "orig_item": "U-E115"
+ },
+ "U-165": {
+  "decoy": false,
+  "orig_item": "U-E146"
+ },
+ "U-166": {
+  "decoy": false,
+  "orig_item": "U-A7888"
+ },
+ "U-167": {
+  "decoy": false,
+  "orig_item": "U-E174"
+ },
+ "U-168": {
+  "decoy": false,
+  "orig_item": "U-A7144"
+ },
+ "U-169": {
+  "decoy": false,
+  "orig_item": "U-E138"
+ },
+ "U-170": {
+  "decoy": false,
+  "orig_item": "U-A9251"
+ },
+ "U-171": {
+  "decoy": false,
+  "orig_item": "U-A3965"
+ },
+ "U-172": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A026",
+  "expected_error": "Column 'concept_id_2' does not exist in table 'concept_ancestor'."
+ },
+ "U-173": {
+  "decoy": false,
+  "orig_item": "U-E157"
+ },
+ "U-174": {
+  "decoy": false,
+  "orig_item": "U-E175"
+ },
+ "U-175": {
+  "decoy": false,
+  "orig_item": "U-A8314"
+ },
+ "U-176": {
+  "decoy": false,
+  "orig_item": "U-A7417"
+ },
+ "U-177": {
+  "decoy": false,
+  "orig_item": "U-A16"
+ },
+ "U-178": {
+  "decoy": false,
+  "orig_item": "U-E171"
+ },
+ "U-179": {
+  "decoy": false,
+  "orig_item": "U-E116"
+ },
+ "U-180": {
+  "decoy": false,
+  "orig_item": "U-E166"
+ },
+ "U-181": {
+  "decoy": false,
+  "orig_item": "U-E147"
+ },
+ "U-182": {
+  "decoy": false,
+  "orig_item": "U-A3955"
+ },
+ "U-183": {
+  "decoy": false,
+  "orig_item": "U-E141"
+ },
+ "U-184": {
+  "decoy": false,
+  "orig_item": "U-E108"
+ },
+ "U-185": {
+  "decoy": false,
+  "orig_item": "U-A2198"
+ },
+ "U-186": {
+  "decoy": false,
+  "orig_item": "U-E192"
+ },
+ "U-187": {
+  "decoy": false,
+  "orig_item": "U-A339"
+ },
+ "U-188": {
+  "decoy": false,
+  "orig_item": "U-E176"
+ },
+ "U-189": {
+  "decoy": false,
+  "orig_item": "U-A865"
+ },
+ "U-190": {
+  "decoy": false,
+  "orig_item": "U-A4878"
+ },
+ "U-191": {
+  "decoy": false,
+  "orig_item": "U-A7175"
+ },
+ "U-192": {
+  "decoy": false,
+  "orig_item": "U-A7222"
+ },
+ "U-193": {
+  "decoy": false,
+  "orig_item": "U-E132"
+ },
+ "U-194": {
+  "decoy": false,
+  "orig_item": "U-E106"
+ },
+ "U-195": {
+  "decoy": false,
+  "orig_item": "U-E113"
+ },
+ "U-196": {
+  "decoy": false,
+  "orig_item": "U-A7706"
+ },
+ "U-197": {
+  "decoy": false,
+  "orig_item": "U-A10305"
+ },
+ "U-198": {
+  "decoy": false,
+  "orig_item": "U-E118"
+ },
+ "U-199": {
+  "decoy": false,
+  "orig_item": "U-E179"
+ },
+ "U-200": {
+  "decoy": false,
+  "orig_item": "U-E111"
+ },
+ "U-201": {
+  "decoy": false,
+  "orig_item": "U-E163"
+ },
+ "U-202": {
+  "decoy": false,
+  "orig_item": "U-E152"
+ },
+ "U-203": {
+  "decoy": false,
+  "orig_item": "U-A1911"
+ },
+ "U-204": {
+  "decoy": false,
+  "orig_item": "U-E151"
+ },
+ "U-205": {
+  "decoy": false,
+  "orig_item": "U-A2221"
+ },
+ "U-206": {
+  "decoy": false,
+  "orig_item": "U-E119"
+ },
+ "U-207": {
+  "decoy": false,
+  "orig_item": "U-E159"
+ },
+ "U-208": {
+  "decoy": true,
+  "kind": "e3_mutant:join_key_break",
+  "package": "PregnancyIdentifier",
+  "expected_error": "seeded join_key_break mutation (see E3 generator)"
+ },
+ "U-209": {
+  "decoy": true,
+  "kind": "e3_mutant:join_key_break",
+  "package": "CohortDiagnostics",
+  "expected_error": "seeded join_key_break mutation (see E3 generator)"
+ },
+ "U-210": {
+  "decoy": false,
+  "orig_item": "U-A846"
+ },
+ "U-211": {
+  "decoy": false,
+  "orig_item": "U-A7946"
+ },
+ "U-212": {
+  "decoy": true,
+  "kind": "e3_mutant:concept_swap",
+  "package": "DrugExposureDiagnostics",
+  "expected_error": "seeded concept_swap mutation (see E3 generator)"
+ },
+ "U-213": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A015",
+  "expected_error": "Column 'state_province' does not exist in table 'location'."
+ },
+ "U-214": {
+  "decoy": false,
+  "orig_item": "U-A6540"
+ },
+ "U-215": {
+  "decoy": true,
+  "kind": "adjudicated_agent_tp",
+  "orig_item": "A032",
+  "expected_error": "Column 'condition_concept_id' does not exist in table 'drug_exposure'."
+ },
+ "U-216": {
+  "decoy": false,
+  "orig_item": "U-E158"
+ },
+ "U-217": {
+  "decoy": false,
+  "orig_item": "U-A11023"
+ },
+ "U-218": {
+  "decoy": false,
+  "orig_item": "U-A2415"
+ },
+ "U-219": {
+  "decoy": false,
+  "orig_item": "U-A7885"
+ },
+ "U-220": {
+  "decoy": false,
+  "orig_item": "U-E120"
+ }
+}

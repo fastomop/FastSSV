@@ -1,0 +1,65 @@
+id,rule_id,evidence
+A001,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""concept_id"" not found in FROM clause!"
+A002,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name conceptά does not exist!
+A003,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A004,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A005,joins.drug_exposure_drug_strength_join_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.drug_exposure"" does not exist because schema ""base"" does not exist."
+A006,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.concept"" does not exist because schema ""base"" does not exist."
+A007,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ca"" does not have a column named ""standard_concept"""
+A008,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A009,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ds"" does not have a column named ""concentration_value"""
+A010,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""co"" does not have a column named ""invalid_reason"""
+A011,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name std_condition does not exist!
+A012,joins.concept_join_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.drug_exposure"" does not exist because schema ""base"" does not exist."
+A013,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""cr"" does not have a column named ""vocabulary_id_2"""
+A014,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""concept_id"" not found in FROM clause!"
+A015,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""l"" does not have a column named ""state_province"""
+A016,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ca"" does not have a column named ""descendantþconcept_id"""
+A017,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""co"" does not have a column named ""condition_occurrence_start_date"""
+A018,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.condition_occurrence"" does not exist because schema ""base"" does not exist."
+A019,concept_standardization.domain_vocabulary_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.condition_occurrence"" does not exist because schema ""base"" does not exist."
+A020,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A021,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A022,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.drug_exposure"" does not exist because schema ""base"" does not exist."
+A023,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""drug_concept_id"" not found in FROM clause!"
+A024,concept_standardization.concept_domain_validation,"exec[GiBleed]: OK, 1 rows"
+A025,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.condition_occurrence"" does not exist because schema ""base"" does not exist."
+A026,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""concept_id"" not found in FROM clause!"
+A027,anti_patterns.type_concept_id_misuse,"exec[GiBleed]: OK, 0 rows (silently-empty result)"
+A028,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.condition_occurrence"" does not exist because schema ""base"" does not exist."
+A029,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.drug_exposure"" does not exist because schema ""base"" does not exist."
+A030,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ca"" does not have a column named ""descendant_concept_id"""
+A031,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name desc_1 does not exist!
+A032,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""de2"" does not have a column named ""condition_concept_id"""
+A033,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""c"" does not have a column named ""conponent_name"""
+A034,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name desc_1 does not exist!
+A035,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A036,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""de2"" does not have a column named ""condition_concept_id"""
+A037,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A038,anti_patterns.null_comparison_operator,"exec[GiBleed]: OK, 1 rows"
+A039,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name conios_relationship does not exist!
+A040,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name desc_1 does not exist!
+A041,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ds"" does not have a column named ""concentration_value"""
+A042,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A043,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ca"" does not have a column named ""min_relationship_id"""
+A044,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A045,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""co"" does not have a column named ""condition_occurrence_date"""
+A046,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A047,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name condition does not exist!
+A048,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A049,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name drug_concept does not exist!
+A050,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""cr"" does not have a column named ""concept_idansen"""
+A051,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ca"" does not have a column named ""standard_concept"""
+A052,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A053,data_quality.schema_validation,not executable in Eunomia (missing object): Catalog Error: Table with name drug1_mScar does not exist!
+A054,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""p"" does not have a column named ""state"""
+A055,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A056,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A057,data_quality.schema_validation,"exec[GiBleed] ERROR: Parser Error: Duplicate CTE name ""mi"""
+A058,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""invalid_reason"" not found in FROM clause!"
+A059,temporal.date_diff_interval_comparison,exec[GiBleed] ERROR: Binder Error: Cannot compare values of type BIGINT and type INTERVAL - an explicit cast is required
+A060,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Table ""ca"" does not have a column named ""invalid_reason"""
+A061,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.person"" does not exist because schema ""base"" does not exist."
+A062,data_quality.schema_validation,"exec[GiBleed] ERROR: Binder Error: Referenced column ""concept_id"" not found in FROM clause!"
+A063,data_quality.schema_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.condition_occurrence"" does not exist because schema ""base"" does not exist."
+A064,joins.concept_relationship_concept_join_validation,"not executable in Eunomia (missing object): Catalog Error: Table with name ""base.drug_exposure"" does not exist because schema ""base"" does not exist."

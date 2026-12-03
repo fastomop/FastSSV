@@ -1,0 +1,2339 @@
+item_id,rule_id,message_pattern,message,n_findings,n_entries,entry_id,sql,example_entry_2,example_sql_2,example_entry_3,example_sql_3,label,confidence,evidence,session
+AW001,temporal.clinical_event_date_in_future_validation,<table>.<col> is compared to CURRENT_DATE in a way that implies future dates. This may indicate data quality issues or l,drug_exposure.drug_exposure_start_date is compared to CURRENT_DATE in a way that implies future dates. This may indicate data quality issues or logic errors.,1,1,6394,SELECT COUNT(DISTINCT person_id) AS cnt_sennosides FROM drug_exposure WHERE drug_concept_id = 938330 AND drug_exposure_start_date >= CURRENT_DATE - INTERVAL '30 days';,,,,,false_observation,high,"the predicate subtracts the interval from CURRENT_DATE, producing a past bound, so the comparison selects a backward-looking window. Nothing in the query references or implies future dates.",app:shihao@2026-09-09T19:08:41
+AW002,joins.left_join_then_where_on_right_table,"LEFT JOIN followed by WHERE filtering right table column(s): cc.concept_code, cc.<col>, rc.concept_name. This converts L","LEFT JOIN followed by WHERE filtering right table column(s): cc.concept_code, cc.vocabulary_id, rc.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.",1,1,8150,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept cc ON co.condition_concept_id = cc.concept_id
+LEFT JOIN concept rc ON p.race_concept_id = rc.concept_id
+WHERE cc.concept_code = '233678006'
+  AND cc.vocabulary_id = 'SNOMED'
+  AND rc.concept_name = 'White'
+LIMIT 1000;",,,,,advisory_appropriate,high,"Only rc derives from a LEFT JOIN; cc is INNER JOINed, so cc.concept_code and cc.vocabulary_id are cited incorrectly, so this is a readability defect, not a wrong result.",app:shihao@2026-09-09T19:09:23
+AW003,concept_standardization.multiple_maps_to_targets,"Scalar subquery with _ assumes a single mapping. Multiple mappings may exist, causing incomplete results.","Scalar subquery with 'Maps to' assumes a single mapping. Multiple mappings may exist, causing incomplete results.",13,13,6448,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '313782' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept
+  WHERE concept_id IN (SELECT concept_id FROM drug1_source) AND concept_id IN (
+    SELECT concept_id_2 FROM omop.concept_relationship
+    WHERE relationship_id = 'Maps to' AND concept_id_1 IN (SELECT concept_id FROM drug1_source)
+  )
+),
+drug1_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_mapped)
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1483571' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept
+  WHERE concept_id IN (SELECT concept_id FROM drug2_source) AND concept_id IN (
+    SELECT concept_id_2 FROM omop.concept_relationship
+    WHERE relationship_id = 'Maps to' AND concept_id_1 IN (SELECT concept_id FROM drug2_source)
+  )
+),
+drug2_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug2_mapped)
+),
+
+drug1_hierarchy AS (
+  SELECT concept_id FROM drug1_concepts
+),
+
+drug2_hierarchy AS (
+  SELECT concept_id FROM drug2_concepts
+)
+SELECT COUNT(DISTINCT person_id) FROM (
+  SELECT person_id FROM omop.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM drug1_hierarchy)
+  INTERSECT
+  SELECT person_id FROM omop.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM drug2_hierarchy)
+) AS intersect_patients;",6949,"SELECT COUNT(DISTINCT person_id) FROM (
+  -- Sennosides, USP
+  SELECT DISTINCT de.person_id FROM omop.drug_exposure de
+  WHERE de.drug_concept_id IN (
+    SELECT ca.descendant_concept_id AS concept_id
+    FROM (
+      SELECT c.concept_id FROM omop.concept c
+      WHERE c.vocabulary_id = 'RxNorm' AND c.concept_code = '36387' AND c.invalid_reason IS NULL
+    ) seed
+    JOIN omop.concept_relationship cr ON seed.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to'
+    JOIN omop.concept std ON cr.concept_id_2 = std.concept_id
+    JOIN omop.concept_ancestor ca ON std.concept_id = ca.ancestor_concept_id
+  )
+  UNION
+  -- Sodium chloride
+  SELECT DISTINCT de2.person_id FROM omop.drug_exposure de2
+  WHERE de2.drug_concept_id IN (
+    SELECT ca2.descendant_concept_id AS concept_id
+    FROM (
+      SELECT c2.concept_id FROM omop.concept c2
+      WHERE c2.vocabulary_id = 'RxNorm' AND c2.concept_code = '9863' AND c2.invalid_reason IS NULL
+    ) seed2
+    JOIN omop.concept_relationship cr2 ON seed2.concept_id = cr2.concept_id_1 AND cr2.relationship_id = 'Maps to'
+    JOIN omop.concept std2 ON cr2.concept_id_2 = std2.concept_id
+    JOIN omop.concept_ancestor ca2 ON std2.concept_id = ca2.ancestor_concept_id
+  )
+) AS combined
+LIMIT 1000;",10167,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+WHERE EXISTS (
+  SELECT 1 FROM base.drug_exposure de1
+  WHERE de1.person_id = p.person_id
+    AND de1.drug_concept_id IN (
+      SELECT ca.descendant_concept_id FROM base.concept c
+      JOIN base.concept_relationship cr ON c.concept_id = cr.concept_id_1
+      JOIN base.concept_ancestor ca ON ca.ancestor_concept_id = cr.concept_id_2
+      WHERE c.concept_code = '2123111' AND c.vocabulary_id = 'RxNorm'
+        AND c.invalid_reason IS NULL
+        AND cr.relationship_id = 'Maps to'
+    )
+)
+AND EXISTS (
+  SELECT 1 FROM base.drug_exposure de2
+  WHERE de2.person_id = p.person_id
+    AND de2.drug_concept_id IN (
+      SELECT ca.descendant_concept_id FROM base.concept c
+      JOIN base.concept_relationship cr ON c.concept_id = cr.concept_id_1
+      JOIN base.concept_ancestor ca ON ca.ancestor_concept_id = cr.concept_id_2
+      WHERE c.concept_code = '895994' AND c.vocabulary_id = 'RxNorm'
+        AND c.invalid_reason IS NULL
+        AND cr.relationship_id = 'Maps to'
+    )
+)
+LIMIT 1000;",false_observation,high,"No scalar subquery exists, all subqueries use IN, which is multi-row safe.",app:shihao@2026-09-09T19:09:42
+AW004,anti_patterns.standard_concept_or_with_classification,IN mixes standard (_) and classification (_): sc.standard_concept IN (_),"IN mixes standard ('S') and classification ('C'): sc.standard_concept IN ('S', 'C')",1,1,10944,"WITH drug_concepts AS (
+  SELECT concept_id, concept_name FROM base.concept 
+  WHERE lower(concept_name) IN ('hydrochlorothiazide', 'epinephrine') 
+    AND domain_id = 'Drug' 
+    AND invalid_reason IS NULL
+),
+rx_standard_concepts AS (
+  SELECT ca.descendant_concept_id AS drug_concept_id, dc.concept_name 
+  FROM base.concept_ancestor ca
+  JOIN drug_concepts dc ON ca.ancestor_concept_id = dc.concept_id
+  JOIN base.concept sc ON ca.descendant_concept_id = sc.concept_id
+  WHERE sc.domain_id = 'Drug'
+    AND sc.standard_concept IN ('S', 'C')
+    AND sc.invalid_reason IS NULL
+),
+hydrochlorothiazide_patients AS (
+  SELECT DISTINCT person_id FROM base.drug_exposure 
+  WHERE drug_concept_id IN (
+    SELECT drug_concept_id FROM rx_standard_concepts WHERE concept_name = 'hydrochlorothiazide'
+  )
+),
+epinephrine_patients AS (
+  SELECT DISTINCT person_id FROM base.drug_exposure 
+  WHERE drug_concept_id IN (
+    SELECT drug_concept_id FROM rx_standard_concepts WHERE concept_name = 'epinephrine'
+  )
+)
+SELECT 'hydrochlorothiazide' AS drug_name, COUNT(DISTINCT person_id) AS patient_count FROM hydrochlorothiazide_patients
+UNION ALL
+SELECT 'epinephrine' AS drug_name, COUNT(DISTINCT person_id) AS patient_count FROM epinephrine_patients
+LIMIT 1000;",,,,,advisory_appropriate,high,"standard_concept = 'C' marks classification concepts, which never populate drug_exposure.drug_concept_id, so including them adds unusable rows to the codelist. = 'S' is correct.",app:shihao@2026-09-09T19:10:36
+AW005,joins.concept_relationship_requires_relationship_id,<table> alias _ is used without filtering on <col>. This may produce a cross-product of all relationship types. For anal,"concept_relationship alias 'cr' is used without filtering on relationship_id. This may produce a cross-product of all relationship types. For analytical queries exploring all relationships, this may be intentional. For cohort definitions, add a filter on relationship_id.",5,5,1407,"WITH condition1_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '49436004' AND c.invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+  FROM condition1_source cs
+  LEFT JOIN omop.concept_relationship cr ON cs.src_id = cr.concept_id_1
+),
+condition1_concepts AS (
+  SELECT concept_id FROM condition1_mapped
+),
+condition2_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '55822004' AND c.invalid_reason IS NULL
+),
+condition2_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+  FROM condition2_source cs
+  LEFT JOIN omop.concept_relationship cr ON cs.src_id = cr.concept_id_1
+),
+condition2_concepts AS (
+  SELECT concept_id FROM condition2_mapped
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;",1430,"WITH condition1_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '44054006' AND c.invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM omop.concept_relationship cr
+  JOIN condition1_source s ON cr.concept_id_1 = s.src_id
+),
+condition1_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM condition1_mapped cm
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = cm.standard_id
+  WHERE ca.descendant_concept_id IN (
+    SELECT concept_id FROM omop.concept WHERE standard_concept='S' AND domain_id='Condition'
+  )
+),
+condition2_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '55822004' AND c.invalid_reason IS NULL
+),
+condition2_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM omop.concept_relationship cr
+  JOIN condition2_source s ON cr.concept_id_1 = s.src_id
+),
+condition2_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM condition2_mapped cm
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = cm.standard_id
+  WHERE ca.descendant_concept_id IN (
+    SELECT concept_id FROM omop.concept WHERE standard_concept='S' AND domain_id='Condition'
+  )
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;",1530,"WITH
+seed_1 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_source AS (SELECT * FROM seed_1),
+condition1_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '44054006' AND vocabulary_id = 'SNOMED')
+),
+condition1_concepts AS (
+  SELECT concept_id FROM condition1_mapped
+),
+seed_2 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_source AS (SELECT * FROM seed_2),
+condition2_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED')
+),
+condition2_concepts AS (
+  SELECT concept_id FROM condition2_mapped
+),
+seed_3 AS (
+  SELECT person_id, condition_start_date FROM omop.condition_occurrence WHERE condition_concept_id = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_source AS (SELECT * FROM seed_3),
+condition3_mapped AS (
+  SELECT cc.concept_id
+  FROM omop.concept_relationship cr
+  JOIN omop.concept cc ON cr.concept_id_2 = cc.concept_id
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM omop.concept WHERE concept_code = '271737000' AND vocabulary_id = 'SNOMED')
+),
+condition3_concepts AS (
+  SELECT concept_id FROM condition3_mapped
+),
+persons_1 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_2 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_2 dc ON co.condition_concept_id = dc.concept_id
+),
+persons_3 AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_3 dc ON co.condition_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT p1.person_id) AS patient_count
+FROM persons_1 p1
+JOIN persons_2 p2 USING (person_id)
+JOIN persons_3 p3 USING (person_id);",underclaimed,high,"Missing relationship_id filter on concept_relationship yields a concept set containing 'Is a', 'Subsumes', 'Finding site of' and other non-mapping targets. This silently produces a wrong cohort, not a stylistic concern, warning severity is too low.",app:shihao@2026-09-09T19:11:10
+AW006,joins.visit_occurrence_inner_join_validation,INNER JOIN to <table> may drop events with NULL <col> (often _–_% of records). Consider LEFT JOIN unless filtering is in,INNER JOIN to visit_occurrence may drop events with NULL visit_occurrence_id (often 20–60% of records). Consider LEFT JOIN unless filtering is intentional.,1,1,10577,"WITH miscarriage_concepts AS (
+    SELECT ca.descendant_concept_id AS condition_concept_id
+    FROM concept_ancestor ca
+    JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+    WHERE c.concept_name = 'Miscarriage'
+      AND c.domain_id = 'Condition'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+),
+first_trimester_visits AS (
+    SELECT visit_occurrence_id
+    FROM visit_occurrence
+    WHERE EXTRACT(DAY FROM visit_start_date - visit_start_date) <= 84 -- first trimester (0-12 wks ≈ 84 days)
+),
+miscarriage_patients AS (
+    SELECT DISTINCT co.person_id
+    FROM condition_occurrence co
+    JOIN miscarriage_concepts mc ON co.condition_concept_id = mc.condition_concept_id
+    JOIN concept cc ON co.condition_concept_id = cc.concept_id
+    INNER JOIN visit_occurrence vo ON co.visit_occurrence_id = vo.visit_occurrence_id
+    WHERE EXTRACT(YEAR FROM co.condition_start_date) = 1991
+      AND (vo.visit_start_date - co.condition_start_date) <= 84  -- diagnosed in first trimester
+)
+SELECT COUNT(DISTINCT person_id) AS num_people
+FROM miscarriage_patients
+LIMIT 1000;",,,,,advisory_appropriate,high,condition_occurrence.visit_occurrence_id is nullable and an inner join drops unlinked records,app:shihao@2026-09-09T19:11:24
+AW007,concept_standardization.concept_domain_validation,c.<col> uses multiple domains ({_}). This may produce unintended results.,"c.domain_id uses multiple domains ({'condition', 'drug'}). This may produce unintended results.",2,2,10470,"WITH condition_migraine AS (
+  SELECT DISTINCT co.person_id, co.condition_start_date
+  FROM concept c
+  JOIN condition_occurrence co ON co.condition_concept_id = c.concept_id
+  WHERE c.concept_name LIKE '%Chronic intractable migraine without aura%'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+),
+naproxen_drug_exposure AS (
+  SELECT DISTINCT de.person_id, de.drug_exposure_start_date
+  FROM concept c
+  JOIN drug_exposure de ON de.drug_concept_id = c.concept_id
+  WHERE c.concept_name LIKE '%naproxen sodium 220 MG Oral Tablet%'
+    AND c.domain_id = 'Drug'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT d.person_id) AS num_patients
+FROM condition_migraine c
+JOIN naproxen_drug_exposure d ON c.person_id = d.person_id
+WHERE d.drug_exposure_start_date > c.condition_start_date
+LIMIT 1000;",10472,"WITH chronic_sinusitis_conditions AS (
+  SELECT co.person_id, co.condition_start_date
+  FROM concept c
+  INNER JOIN condition_occurrence co ON co.condition_concept_id = c.concept_id
+  WHERE c.concept_name LIKE '%Chronic sinusitis%'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+),
+acetaminophen_drugs AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM concept c
+  INNER JOIN drug_exposure de ON de.drug_concept_id = c.concept_id
+  WHERE c.concept_name LIKE '%acetaminophen 325 MG Oral Tablet%'
+    AND c.domain_id = 'Drug'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT cs.person_id) AS num_people
+FROM chronic_sinusitis_conditions cs
+INNER JOIN acetaminophen_drugs ad ON cs.person_id = ad.person_id
+WHERE ad.drug_exposure_start_date > cs.condition_start_date
+LIMIT 1000;",,,false_observation,high,"The two domain_id values occur in separate CTEs, each filtering the concept joined to its matching clinical table: 'Condition' with condition_occurrence, 'Drug' with drug_exposure. Both are correct. The finding aggregates domain values across disjoint scopes with no table binding. Any two-domain cohort definition will trigger this.",app:shihao@2026-09-09T19:11:48
+AW008,joins.left_join_then_where_on_right_table,"LEFT JOIN followed by WHERE filtering right table column(s): cc.<col>, rc.concept_name. This converts LEFT JOIN into INN","LEFT JOIN followed by WHERE filtering right table column(s): cc.concept_id, rc.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.",2,2,7619,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept cc ON co.condition_concept_id = cc.concept_id
+LEFT JOIN concept rc ON p.race_concept_id = rc.concept_id
+WHERE cc.concept_id = 440448
+AND rc.concept_name = 'White'
+LIMIT 1000;",8164,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept cc ON co.condition_concept_id = cc.concept_id
+LEFT JOIN concept rc ON p.race_concept_id = rc.concept_id
+WHERE cc.concept_id = 439777
+AND rc.concept_name = 'White'
+LIMIT 1000;",,,advisory_appropriate,high,"Behaviour is the intended one, so this is a readability defect rather than a wrong result.",app:shihao@2026-09-09T19:12:26
+AW009,domain_specific.measurement_duplicate_detection,Query aggregates <table> records without handling potential duplicates. The <table> table may contain duplicate records ,"Query aggregates measurement records without handling potential duplicates. The measurement table may contain duplicate records for the same person/concept/date due to ETL errors or data quality issues. Consider grouping by the natural key (person_id, measurement_concept_id, measurement_date) or using explicit deduplication logic.",1,1,10994,"WITH expanded_concepts AS (
+    SELECT c.concept_id
+    FROM base.concept c
+    WHERE (
+        (c.concept_code = '55399-0' AND c.vocabulary_id = 'LOINC')
+        OR (c.concept_code = '62787-7' AND c.vocabulary_id = 'LOINC')
+        OR (c.concept_code = '395123002' AND c.vocabulary_id = 'SNOMED')
+    )
+    AND c.invalid_reason IS NULL
+    UNION
+    SELECT ca.descendant_concept_id AS concept_id
+    FROM base.concept c
+    JOIN base.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+    WHERE (
+        (c.concept_code = '55399-0' AND c.vocabulary_id = 'LOINC')
+        OR (c.concept_code = '62787-7' AND c.vocabulary_id = 'LOINC')
+        OR (c.concept_code = '395123002' AND c.vocabulary_id = 'SNOMED')
+    )
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT m.person_id) AS diabetes_patient_count
+FROM base.measurement m
+WHERE m.measurement_concept_id IN (SELECT concept_id FROM expanded_concepts)
+LIMIT 1000;",,,,,false_observation,high,"The query computes COUNT(DISTINCT m.person_id), which already deduplicates on the only column that matters here; duplicate measurement rows cannot inflate a distinct person count. The suggested GROUP BY on the natural key would change the query's meaning rather than fix a defect.",app:shihao@2026-09-09T19:12:49
+AW010,concept_standardization.concept_literal_without_hierarchy,<col> filtered on literal <table> id(s) _ without <table> expansion; records coded at descendant concepts will be missed,condition_concept_id filtered on literal concept id(s) 432867 without concept_ancestor expansion; records coded at descendant concepts will be missed.,1358,1358,5592,"WITH gender_concepts AS (
+  SELECT concept_id, concept_name AS gender_name
+  FROM omop.concept
+  WHERE domain_id = 'Gender' AND standard_concept = 'S'
+),
+ethnicity_concepts AS (
+  SELECT concept_id, concept_name AS ethnicity_name
+  FROM omop.concept
+  WHERE domain_id = 'Ethnicity' AND standard_concept = 'S'
+),
+condition_patients AS (
+  SELECT DISTINCT person_id FROM omop.condition_occurrence WHERE condition_concept_id = 432867
+)
+SELECT
+  COALESCE(gc.gender_name, 'Unknown') AS gender,
+  COALESCE(ec.ethnicity_name, 'Unknown') AS ethnicity,
+  COUNT(DISTINCT p.person_id) AS patient_count
+FROM omom.person p
+JOIN condition_patients cp ON p.person_id = cp.person_id
+LEFT JOIN gender_concepts gc ON p.gender_concept_id = gc.concept_id
+LEFT JOIN ethnicity_concepts ec ON p.ethnicity_concept_id = ec.concept_id
+WHERE ec.ethnicity_name = 'No matching concept'
+GROUP BY gc.gender_name, ec.ethnicity_name;",6202,"SELECT COUNT(*) AS patient_count FROM (
+  SELECT person_id, MIN(condition_start_date) AS min_date, MAX(condition_start_date) AS max_date, COUNT(DISTINCT condition_concept_id) AS cond_cnt
+  FROM condition_occurrence
+  WHERE condition_concept_id IN (197320, 201826, 432867, 439777)
+  GROUP BY person_id
+  HAVING COUNT(DISTINCT condition_concept_id) = 4
+     AND DATEDIFF(day, MIN(condition_start_date), MAX(condition_start_date)) <= 1000
+) sub;",6203,"WITH d1 AS (SELECT person_id, MIN(condition_start_date) AS date1 FROM condition_occurrence WHERE condition_concept_id = 201826 GROUP BY person_id),
+     d2 AS (SELECT person_id, MIN(condition_start_date) AS date2 FROM condition_occurrence WHERE condition_concept_id = 319835 GROUP BY person_id),
+     d3 AS (SELECT person_id, MIN(condition_start_date) AS date3 FROM condition_occurrence WHERE condition_concept_id = 320128 GROUP BY person_id),
+     d4 AS (SELECT person_id, MIN(condition_start_date) AS date4 FROM condition_occurrence WHERE condition_concept_id = 432867 GROUP BY person_id)
+SELECT COUNT(*) AS patient_count
+FROM d1
+JOIN d2 USING (person_id)
+JOIN d3 USING (person_id)
+JOIN d4 USING (person_id)
+WHERE DATEDIFF(day, LEAST(d1.date1, d2.date2, d3.date3, d4.date4), GREATEST(d1.date1, d2.date2, d3.date3, d4.date4)) <= 1000;",underclaimed,high,Finding is correct: condition_concept_id = 432867 misses descendant-coded records; needs concept_ancestor expansion.,app:shihao@2026-09-09T19:13:09
+AW011,temporal.observation_period_anchoring,Query filters clinical events by date but does not anchor to <table>. Temporal constraints are only valid within a patie,Query filters clinical events by date but does not anchor to observation_period. Temporal constraints are only valid within a patient's observation window.,595,595,280,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='1658259' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug_concepts dc ON de.drug_concept_id=dc.concept_id
+WHERE EXTRACT(YEAR FROM de.drug_exposure_start_date) = 2113;",281,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='1807639' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+WHERE EXTRACT(YEAR FROM de.drug_exposure_start_date) = 2113;",282,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='1049621' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug1_concepts dc ON de.drug_concept_id = dc.concept_id
+WHERE EXTRACT(year FROM de.drug_exposure_start_date) = 2113;",advisory_appropriate,high,"date filters without an observation_period anchor conflate absence of events with absence of observation. But the query filters on year 2113, which is 87 years in the future and cannot match any record, so the result is 0 regardless.",app:shihao@2026-09-09T19:13:50
+AW012,joins.concept_join_validation,Potentially ambiguous join using <table>.concept_code without <col> constraint.,Potentially ambiguous join using concept.concept_code without vocabulary_id constraint.,1,1,1487,"WITH seeds AS (
+  SELECT 'SNOMED'::text AS vocabulary_id, '68566005'::text AS concept_code UNION ALL
+  SELECT 'SNOMED', '59621000' UNION ALL
+  SELECT 'SNOMED', '266435005'
+),
+seed_concepts AS (
+  SELECT c.concept_id AS src_id
+  FROM omop.concept c
+  JOIN seeds s ON c.vocabulary_id = s.vocabulary_id AND c.concept_code = s.concept_code
+  WHERE c.invalid_reason IS NULL
+),
+std AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, sc.src_id) AS standard_id
+  FROM seed_concepts sc
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = sc.src_id
+    AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+descendants AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = std.standard_id
+),
+valid_cond AS (
+  SELECT d.concept_id
+  FROM descendants d
+  JOIN omop.concept c ON c.concept_id = d.concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN valid_cond vc ON co.condition_concept_id = vc.concept_id;",,,,,false_observation,high,seed_concepts joins on both c.vocabulary_id = s.vocabulary_id and c.concept_code = s.concept_code.,app:shihao@2026-09-09T19:14:26
+AW013,joins.left_join_then_where_on_right_table,"LEFT JOIN followed by WHERE filtering right table column(s): c.concept_name, r.concept_name. This converts LEFT JOIN int","LEFT JOIN followed by WHERE filtering right table column(s): c.concept_name, r.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.",4,4,9565,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+LEFT JOIN base.concept r ON p.race_concept_id = r.concept_id
+INNER JOIN base.condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN base.concept c ON co.condition_concept_id = c.concept_id
+WHERE r.concept_name = 'Unknown'
+AND c.concept_name LIKE '%Chronic intractable migraine without aura%'
+LIMIT 1000;",9566,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+LEFT JOIN base.condition_occurrence co ON p.person_id = co.person_id
+LEFT JOIN base.concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN base.concept r ON p.race_concept_id = r.concept_id
+WHERE r.concept_name = 'Unknown'
+AND c.concept_name LIKE '%Childhood asthma%'
+LIMIT 1000;",9567,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+INNER JOIN base.condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN base.concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN base.concept r ON p.race_concept_id = r.concept_id
+WHERE c.concept_name LIKE '%Cardiac arrest%'
+AND r.concept_name = 'Unknown'
+LIMIT 1000;",advisory_appropriate,high,Correct for r.concept_name; c.concept_name cited incorrectly since c is inner-joined.,app:shihao@2026-09-09T19:15:08
+AW014,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): e.concept_name. This converts LEFT JOIN into INNER JOIN beh,LEFT JOIN followed by WHERE filtering right table column(s): e.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,1,1,9511,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+LEFT JOIN base.concept e ON p.ethnicity_concept_id = e.concept_id
+WHERE e.concept_name = 'Hispanic or Latino'
+LIMIT 1000;",,,,,advisory_appropriate,high,"Correct, and the column list is accurate because e is the sole joined alias. The three prior instances each had an inner-joined alias wrongly included, so this is not evidence the provenance tracking works.",app:shihao@2026-09-09T19:17:29
+AW015,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): l.state. This converts LEFT JOIN into INNER JOIN behavior. ,LEFT JOIN followed by WHERE filtering right table column(s): l.state. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,11,11,7304,"WITH seed_concepts AS (
+  SELECT concept_id FROM public.concept
+  WHERE concept_code = '55822004' AND vocabulary_id = 'SNOMED'
+  AND invalid_reason IS NULL
+),
+standard_concepts AS (
+  SELECT cr.concept_id_2 as concept_id
+  FROM seed_concepts sc
+  JOIN public.concept_relationship cr ON sc.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+  UNION
+  SELECT concept_id FROM seed_concepts WHERE concept_id IN (
+    SELECT concept_id FROM public.concept WHERE standard_concept = 'S'
+  )
+)
+SELECT COUNT(DISTINCT p.person_id)
+FROM public.person p
+JOIN public.condition_occurrence co ON p.person_id = co.person_id
+JOIN public.concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN public.location l ON p.location_id = l.location_id
+WHERE co.condition_concept_id IN (SELECT concept_id FROM standard_concepts)
+AND (l.state IS NULL)
+LIMIT 1000;",7310,"SELECT COUNT(DISTINCT p.person_id)
+FROM public.person p
+INNER JOIN public.condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN public.concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN public.location l ON p.location_id = l.location_id
+WHERE co.condition_concept_id = 40481087
+AND (l.state IS NULL)
+LIMIT 1000;",7311,"SELECT COUNT(DISTINCT p.person_id)
+FROM public.person p
+INNER JOIN public.condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN public.concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN public.location l ON p.location_id = l.location_id
+WHERE co.condition_concept_id = 321042
+AND (l.state IS NULL)
+LIMIT 1000;",false_observation,high,"The predicate is l.state IS NULL, which preserves outer-join semantics rather than collapsing them, it selects the unmatched rows specifically. Converting to INNER JOIN as advised would return zero rows.",app:shihao@2026-09-09T19:17:58
+AW016,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): rc.concept_name. This converts LEFT JOIN into INNER JOIN be,LEFT JOIN followed by WHERE filtering right table column(s): rc.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,1,1,8154,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept cc ON co.condition_concept_id = cc.concept_id
+LEFT JOIN concept rc ON p.race_concept_id = rc.concept_id
+WHERE co.condition_concept_id = 81151
+AND rc.concept_name = 'White'
+LIMIT 1000;",,,,,advisory_appropriate,high,"Correct, cc is inner-joined but absent from the WHERE clause, so this instance does not test join-type awareness.",app:shihao@2026-09-09T19:18:32
+AW017,data_quality.concept_name_whitespace,concept_name used with exact equality without TRIM. Trailing whitespace may cause mismatches.,concept_name used with exact equality without TRIM. Trailing whitespace may cause mismatches.,648,648,112,"SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM omop.person
+WHERE gender_concept_id = (
+  SELECT concept_id FROM omop.concept
+  WHERE concept_name = 'Male' AND domain_id = 'Gender' AND standard_concept = 'S' AND invalid_reason IS NULL
+);",2384,"WITH condition_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 4144111
+), race_concept AS (
+  SELECT concept_id FROM omop.concept
+  WHERE concept_name = 'No matching concept' AND domain_id = 'Race'
+  LIMIT 1
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+JOIN omop.person p ON p.person_id = co.person_id
+JOIN race_concept rc ON p.race_concept_id = rc.concept_id;",3061,SELECT concept_id FROM omop.concept WHERE concept_name = 'No matching concept' AND domain_id = 'Ethnicity' LIMIT 1;,false_observation,high,"concept_name is VARCHAR(255), so no blank-padding applies and trailing whitespace would indicate an ETL defect rather than a normal condition.",app:shihao@2026-09-09T19:19:45
+AW018,anti_patterns.concept_name_lookup,Query filters by concept_name with pattern matching (_). This is highly unreliable as <table> names can vary. Use concep,Query filters by concept_name with pattern matching ('%Urinary tract infectious disease%'). This is highly unreliable as concept names can vary. Use concept_code + vocabulary_id or concept_id instead.,407,199,5832,"WITH cond1_hierarchy AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM omop.concept c
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+ WHERE c.domain_id='Condition' AND c.concept_name ILIKE '%Urinary tract infectious disease%'
+),
+cond2_hierarchy AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM omop.concept c
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+ WHERE c.domain_id='Condition' AND c.concept_name ILIKE '%Acute kidney injury%'
+),
+cond3_hierarchy AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM omop.concept c
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+ WHERE c.domain_id='Condition' AND c.concept_name ILIKE '%Type 2 diabetes mellitus%'
+),
+cond4_hierarchy AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM omop.concept c
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+ WHERE c.domain_id='Condition' AND c.concept_name ILIKE '%Hyperlipidemia%'
+)
+SELECT COUNT(DISTINCT person_id) FROM (
+ SELECT person_id FROM omop.condition_occurrence WHERE condition_concept_id IN (SELECT concept_id FROM cond1_hierarchy)
+ UNION
+ SELECT person_id FROM omop.condition_occurrence WHERE condition_concept_id IN (SELECT concept_id FROM cond2_hierarchy)
+ UNION
+ SELECT person_id FROM omop.condition_occurrence WHERE condition_concept_id IN (SELECT concept_id FROM cond3_hierarchy)
+ UNION
+ SELECT person_id FROM omop.condition_occurrence WHERE condition_concept_id IN (SELECT concept_id FROM cond4_hierarchy)
+) AS union_patients;",6932,SELECT DISTINCT c.concept_name FROM drug_strength ds JOIN concept c ON ds.drug_concept_id = c.concept_id WHERE ds.concentration_value = 9 AND ds.concentration_unit = 'MG/ML' AND c.concept_name ILIKE '%SODIUM CHLORIDE%';,7052,"SELECT COUNT(DISTINCT p.person_id)
+FROM omop.person p
+WHERE EXISTS (
+  SELECT 1 FROM omop.drug_exposure de1
+  JOIN omop.concept c1 ON de1.drug_concept_id = c1.concept_id
+  WHERE de1.person_id = p.person_id
+    AND c1.concept_name ILIKE '%Metformin%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de2
+  JOIN omop.concept c2 ON de2.drug_concept_id = c2.concept_id
+  WHERE de2.person_id = p.person_id
+    AND c2.concept_name ILIKE '%Glibenclamide%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de3
+  JOIN omop.concept c3 ON de3.drug_concept_id = c3.concept_id
+  WHERE de3.person_id = p.person_id
+    AND c3.concept_name ILIKE '%Amlodipine%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de4
+  JOIN omop.concept c4 ON de4.drug_concept_id = c4.concept_id
+  WHERE de4.person_id = p.person_id
+    AND c4.concept_name ILIKE '%Losartan%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de5
+  JOIN omop.concept c5 ON de5.drug_concept_id = c5.concept_id
+  WHERE de5.person_id = p.person_id
+    AND c5.concept_name ILIKE '%Azithromycin%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de6
+  JOIN omop.concept c6 ON de6.drug_concept_id = c6.concept_id
+  WHERE de6.person_id = p.person_id
+    AND c6.concept_name ILIKE '%Sennosides%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de7
+  JOIN omop.concept c7 ON de7.drug_concept_id = c7.concept_id
+  WHERE de7.person_id = p.person_id
+    AND c7.concept_name ILIKE '%epinephrine%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de8
+  JOIN omop.concept c8 ON de8.drug_concept_id = c8.concept_id
+  WHERE de8.person_id = p.person_id
+    AND c8.concept_name ILIKE '%calcium chloride%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de9
+  JOIN omop.concept c9 ON de9.drug_concept_id = c9.concept_id
+  WHERE de9.person_id = p.person_id
+    AND c9.concept_name ILIKE '%potassium chloride%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de10
+  JOIN omop.concept c10 ON de10.drug_concept_id = c10.concept_id
+  WHERE de10.person_id = p.person_id
+    AND c10.concept_name ILIKE '%sodium chloride%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de11
+  JOIN omop.concept c11 ON de11.drug_concept_id = c11.concept_id
+  WHERE de11.person_id = p.person_id
+    AND c11.concept_name ILIKE '%sodium lactate%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de12
+  JOIN omop.concept c12 ON de12.drug_concept_id = c12.concept_id
+  WHERE de12.person_id = p.person_id
+    AND c12.concept_name ILIKE '%docusate sodium%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de13
+  JOIN omop.concept c13 ON de13.drug_concept_id = c13.concept_id
+  WHERE de13.person_id = p.person_id
+    AND c13.concept_name ILIKE '%Bisacodyl%'
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de14
+  JOIN omop.concept c14 ON de14.drug_concept_id = c14.concept_id
+  WHERE de14.person_id = p.person_id
+    AND c14.concept_name ILIKE '%albuterol%'
+)
+LIMIT 1000;",advisory_appropriate,high,"each ILIKE match becomes an ancestor for concept_ancestor expansion, so a single ambiguous pattern seeds descendants from many unrelated concepts across multiple vocabularies. '%Hyperlipidemia%' and '%Type 2 diabetes mellitus%' each match dozens of concepts with no standard_concept or vocabulary_id filter. Result is non-reproducible across vocabulary releases. Also unflagged: no Maps to step, and no invalid_reason IS NULL",app:shihao@2026-09-09T19:20:19
+AW019,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): ec.ethnicity_name. This converts LEFT JOIN into INNER JOIN ,LEFT JOIN followed by WHERE filtering right table column(s): ec.ethnicity_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,1,1,5592,"WITH gender_concepts AS (
+  SELECT concept_id, concept_name AS gender_name
+  FROM omop.concept
+  WHERE domain_id = 'Gender' AND standard_concept = 'S'
+),
+ethnicity_concepts AS (
+  SELECT concept_id, concept_name AS ethnicity_name
+  FROM omop.concept
+  WHERE domain_id = 'Ethnicity' AND standard_concept = 'S'
+),
+condition_patients AS (
+  SELECT DISTINCT person_id FROM omop.condition_occurrence WHERE condition_concept_id = 432867
+)
+SELECT
+  COALESCE(gc.gender_name, 'Unknown') AS gender,
+  COALESCE(ec.ethnicity_name, 'Unknown') AS ethnicity,
+  COUNT(DISTINCT p.person_id) AS patient_count
+FROM omom.person p
+JOIN condition_patients cp ON p.person_id = cp.person_id
+LEFT JOIN gender_concepts gc ON p.gender_concept_id = gc.concept_id
+LEFT JOIN ethnicity_concepts ec ON p.ethnicity_concept_id = ec.concept_id
+WHERE ec.ethnicity_name = 'No matching concept'
+GROUP BY gc.gender_name, ec.ethnicity_name;",,,,,advisory_appropriate,high,"the query targets unmapped ethnicity, and the WHERE clause discards NULL/unmatched rows that likely belong in that population.",app:shihao@2026-09-09T19:20:46
+AW020,concept_standardization.concept_domain_validation,<table>.<col> joined to <table> _ without <col> filter. Expected domain _.,drug_exposure.drug_concept_id joined to concept 'c' without domain_id filter. Expected domain 'Drug'.,589,374,2077,"WITH drug_seed AS (
+  SELECT 1361615 AS concept_id
+),
+drug_ancestor AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.descendant_concept_id = ds.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_exposure AS (
+  SELECT de.person_id,
+         EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  JOIN omop.concept c ON de.drug_concept_id = c.concept_id
+  WHERE c.concept_id IN (SELECT concept_id FROM drug_ancestor)
+    AND c.vocabulary_id = 'RxNorm'
+    AND c.invalid_reason IS NULL
+)
+SELECT year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exposure
+GROUP BY year
+ORDER BY year
+LIMIT 1000;",2131,"WITH seed AS (
+  SELECT '59621000'::varchar AS concept_code, 'SNOMED'::varchar AS vocab
+), condition_hierarchy AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN omop.concept c ON c.concept_id = ca.descendant_concept_id
+  WHERE c.concept_code = '59621000' AND c.vocabulary_id = 'SNOMED'
+    AND c.invalid_reason IS NULL
+), condition_exp AS (
+  SELECT co.person_id, EXTRACT(YEAR FROM co.condition_start_date) AS diagnosis_year
+  FROM omop.condition_occurrence co
+  JOIN omop.concept c ON c.concept_id = co.condition_concept_id
+  WHERE c.concept_id IN (SELECT concept_id FROM condition_hierarchy)
+    AND c.invalid_reason IS NULL
+)
+SELECT diagnosis_year, COUNT(DISTINCT person_id) AS patient_count
+FROM condition_exp
+GROUP BY diagnosis_year
+ORDER BY diagnosis_year;",2171,"WITH condition_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 49436004
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN omop.concept c ON co.condition_concept_id = c.concept_id
+WHERE co.condition_concept_id IN (SELECT concept_id FROM condition_concepts)
+  AND c.invalid_reason IS NULL;",false_observation,high,"drug_exposure.drug_concept_id holds Drug-domain concepts by CDM definition, and the query already filters vocabulary_id = 'RxNorm', so the suggested domain_id filter is redundant and catches nothing.",app:shihao@2026-09-09T19:22:13
+AW021,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): gc.gender. This converts LEFT JOIN into INNER JOIN behavior,LEFT JOIN followed by WHERE filtering right table column(s): gc.gender. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,1,1,1018,"WITH gen_concepts AS (
+  SELECT concept_id, concept_name AS gender
+  FROM base.concept WHERE domain_id = 'Gender' AND standard_concept = 'S'
+)
+SELECT COALESCE(gc.gender, 'Unknown') AS gender,
+       COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+LEFT JOIN gen_concepts gc ON p.gender_concept_id = gc.concept_id
+WHERE gc.gender = 'Female'
+GROUP BY gc.gender;",,,,,advisory_appropriate,high,"gc is the only joined alias, so this instance doesn't test join-type awareness.",app:shihao@2026-09-09T19:22:40
+AW022,anti_patterns.concept_code_requires_vocabulary_id,concept_code filtered without <col>: sc.concept_code = _,concept_code filtered without vocabulary_id: sc.concept_code = 'NDA020800',1,1,11577,"WITH epi_concept AS (
+  SELECT sc.concept_id AS source_concept_id, c.concept_id AS standard_concept_id, c.concept_name AS standard_name
+  FROM concept sc
+  INNER JOIN concept_relationship cr ON sc.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to'
+  INNER JOIN concept c ON cr.concept_id_2 = c.concept_id AND c.standard_concept = 'S' AND c.domain_id = 'Drug'
+  WHERE (
+     sc.concept_code = 'NDA020800' OR sc.concept_name LIKE '%epinephrine%' OR sc.concept_name LIKE '%Auto-Injector%' OR sc.concept_name LIKE '%1 MG/ML%'
+  )
+  AND sc.invalid_reason IS NULL
+  LIMIT 10
+),
+lor_concept AS (
+  SELECT sc.concept_id AS source_concept_id, c.concept_id AS standard_concept_id, c.concept_name AS standard_name
+  FROM concept sc
+  INNER JOIN concept_relationship cr ON sc.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to'
+  INNER JOIN concept c ON cr.concept_id_2 = c.concept_id AND c.standard_concept = 'S' AND c.domain_id = 'Drug'
+  WHERE (
+    sc.concept_name LIKE '%loratadine%' AND sc.concept_name LIKE '%5 MG%' AND sc.concept_name LIKE '%Chewable Tablet%'
+  )
+  AND sc.invalid_reason IS NULL
+  LIMIT 10
+),
+epi_rx AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM drug_exposure de
+  JOIN epi_concept ec ON de.drug_concept_id = ec.standard_concept_id
+),
+lor_rx AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM drug_exposure de
+  JOIN lor_concept lc ON de.drug_concept_id = lc.standard_concept_id
+)
+SELECT COUNT(DISTINCT epi_rx.person_id) AS patient_count
+FROM epi_rx
+JOIN lor_rx ON epi_rx.person_id = lor_rx.person_id
+ AND ABS(epi_rx.drug_exposure_start_date - lor_rx.drug_exposure_start_date) <= 30
+LIMIT 1000;",,,,,advisory_appropriate,high,"correct but, NDA codes are distinctive enough that unconstrained matching rarely collides.",app:shihao@2026-09-09T19:23:21
+AW023,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): cr.concept_id_. This converts LEFT JOIN into INNER JOIN beh,LEFT JOIN followed by WHERE filtering right table column(s): cr.concept_id_2. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,1,1,10850,"WITH drug_concepts AS (
+  SELECT concept_id, concept_name
+  FROM base.concept
+  WHERE lower(concept_name) IN (
+    'acetaminophen 325 mg oral tablet',
+    'hydrochlorothiazide 25 mg oral tablet',
+    'lisinopril 10 mg oral tablet'
+  )
+    AND domain_id = 'Drug'
+    AND invalid_reason IS NULL
+),
+-- Find standardized concepts if they exist
+standard_concepts AS (
+  SELECT dc.concept_id AS source_concept_id, cr.concept_id_2 AS standard_concept_id, dc.concept_name
+  FROM drug_concepts dc
+  LEFT JOIN base.concept_relationship cr
+    ON dc.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to'
+  WHERE cr.concept_id_2 IS NOT NULL
+  UNION
+  SELECT concept_id AS source_concept_id, concept_id AS standard_concept_id, concept_name FROM drug_concepts
+),
+patient_drugs AS (
+  SELECT person_id, standard_concept_id, concept_name
+  FROM standard_concepts sc
+  INNER JOIN base.drug_exposure de
+    ON de.drug_concept_id = sc.standard_concept_id
+)
+SELECT concept_name, COUNT(DISTINCT person_id) as patient_count
+FROM patient_drugs
+GROUP BY concept_name
+ORDER BY patient_count DESC
+LIMIT 1000;",,,,,false_observation,high,"The predicate is cr.concept_id_2 IS NOT NULL, which deliberately selects matched rows, and the UNION branch supplies the unmapped seeds. The construction is correct and the suggested INNER JOIN rewrite would return identical results.",app:shihao@2026-09-09T19:24:17
+AW024,joins.left_join_then_where_on_right_table,"LEFT JOIN followed by WHERE filtering right table column(s): cc.concept_name, rc.concept_name. This converts LEFT JOIN i","LEFT JOIN followed by WHERE filtering right table column(s): cc.concept_name, rc.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.",2,2,9564,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+LEFT JOIN base.condition_occurrence co ON p.person_id = co.person_id
+LEFT JOIN base.concept cc ON co.condition_concept_id = cc.concept_id
+LEFT JOIN base.concept rc ON p.race_concept_id = rc.concept_id
+WHERE cc.concept_name = 'Chronic low back pain'
+AND rc.concept_name = 'Unknown'
+LIMIT 1000;",9570,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+LEFT JOIN base.condition_occurrence co ON p.person_id = co.person_id
+LEFT JOIN base.concept cc ON co.condition_concept_id = cc.concept_id
+LEFT JOIN base.concept rc ON p.race_concept_id = rc.concept_id
+WHERE cc.concept_name LIKE '%Essential hypertension%'
+AND rc.concept_name LIKE '%Unknown%'
+LIMIT 1000;",,,advisory_appropriate,high,"Both citations correct: every join here is a LEFT JOIN, so there was no inner-joined alias available to over-collect. The two collapses differ sharply in impact: cc is a no-op given the query's intent, while rc drops NULL/unmatched race rows that belong to the target population.",app:shihao@2026-09-09T19:24:42
+AW025,anti_patterns.limit_without_order_by,SELECT uses _ without ORDER BY. Row order is non-deterministic — successive runs may return different rows.,SELECT uses `LIMIT 10` without ORDER BY. Row order is non-deterministic — successive runs may return different rows.,676,657,1495,"SELECT concept_id, concept_name FROM omop.concept WHERE concept_name ILIKE '%remission%' AND domain_id = 'Condition Status' LIMIT 10;",1715,"SELECT concept_id, concept_name, concept_code FROM public.concept WHERE vocabulary_id = 'RxNorm' AND LOWER(concept_name) LIKE '%acetaminophen%325%tablet%' AND invalid_reason IS NULL LIMIT 5;",1716,"SELECT concept_id, concept_code, concept_name FROM public.concept WHERE vocabulary_id = 'RxNorm' AND domain_id = 'Drug' AND LOWER(concept_name) LIKE '%ondansetron 2 mg/ml injection%' LIMIT 5;",advisory_appropriate,high,"this is a concept-discovery query whose output is read directly, not a definition feeding downstream logic. Compare the epinephrine query in this batch, where LIMIT 10 inside a concept CTE truncated a cohort definition to ten arbitrary rows and was not flagged.",app:shihao@2026-09-09T19:25:18
+AW026,joins.maps_to_direction,_ relationship may be used in reverse direction. <table>.concept_id_ (source) is joined to drug_source.<col> which is a ,'Maps to' relationship may be used in reverse direction. concept_relationship.concept_id_1 (source) is joined to drug2_source.drug_concept_id which is a standard concept field. Consider using concept_id_2 instead.,1,1,1895,"WITH
+drug1_source AS (
+  SELECT drug_concept_id FROM omop.concept WHERE concept_code = '312935' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  JOIN drug1_source ds ON cr.concept_id_1 = ds.drug_concept_id
+  WHERE relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug1_mapped dm ON ca.descendant_concept_id = dm.concept_id
+),
+drug2_source AS (
+  SELECT drug_concept_id FROM omop.concept WHERE concept_code = '1658259' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  JOIN drug2_source ds ON cr.concept_id_1 = ds.drug_concept_id
+  WHERE relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug2_mapped dm ON ca.descendant_concept_id = dm.concept_id
+),
+drug1_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+drug2_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug2_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+pairs AS (
+  SELECT DISTINCT d1.person_id
+  FROM drug1_exp d1
+  JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+  WHERE CAST(
+    EXTRACT(epoch FROM (
+      GREATEST(d1.drug_exposure_start_date, d2.drug_exposure_start_date) -
+      LEAST(d1.drug_exposure_start_date, d2.drug_exposure_start_date)
+    )) / 86400 AS BIGINT
+  ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;",,,,,false_observation,high,"The query already joins the seed to concept_id_1 and selects concept_id_2, which is the correct 'Maps to' direction.",app:shihao@2026-09-09T19:26:18
+AW027,data_quality.union_vs_union_all_clinical_events,"UNION (without ALL) detected when combining clinical event data. This removes duplicate rows, but identical rows may rep","UNION (without ALL) detected when combining clinical event data. This removes duplicate rows, but identical rows may represent distinct clinical events (e.g., multiple visits on the same day).",2,2,7024,"WITH sennosides_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '312935' AND invalid_reason IS NULL
+),
+ sennosides_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM sennosides_source ss
+  JOIN omop.concept_relationship cr ON ss.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+ sennosides_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM sennosides_mapped sm
+  JOIN omop.concept c ON sm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+ docusate_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1483571' AND invalid_reason IS NULL
+),
+ docusate_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM docusate_source ds
+  JOIN omom.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+ docusate_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM docusate_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT pe.person_id) FROM omop.person AS pe
+JOIN omop.drug_exposure AS de ON pe.person_id = de.person_id
+WHERE de.drug_concept_id IN (SELECT concept_id FROM sennosides_concepts)
+UNION
+SELECT COUNT(DISTINCT pe.person_id) FROM omop.person AS pe
+JOIN omop.drug_exposure AS de ON pe.person_id = de.person_id
+WHERE de.drug_concept_id IN (SELECT concept_id FROM docusate_concepts)
+LIMIT 1000;",11207,"WITH clinical_event_union AS (
+    SELECT condition_concept_id AS event_concept_id, 'condition' AS event_type FROM base.condition_occurrence
+    UNION
+    SELECT drug_concept_id AS event_concept_id, 'drug' AS event_type FROM base.drug_exposure
+    UNION
+    SELECT procedure_concept_id AS event_concept_id, 'procedure' AS event_type FROM base.procedure_occurrence
+    UNION
+    SELECT measurement_concept_id AS event_concept_id, 'measurement' AS event_type FROM base.measurement
+    UNION
+    SELECT observation_concept_id AS event_concept_id, 'observation' AS event_type FROM base.observation
+)
+SELECT COUNT(DISTINCT event_concept_id) AS unique_clinical_events
+FROM clinical_event_union
+LIMIT 1000;",,,false_observation,high,"Both UNION branches are scalar aggregates returning one row each; there are no event-level rows to deduplicate, so the stated concern about distinct clinical events on the same day cannot apply.",app:shihao@2026-09-09T19:26:32
+AW028,domain_specific.year_of_birth_age_arithmetic,Age computed as _. Subtracting year_of_birth from a year value rounds up to a year and ignores month_of_birth / day_of_b,Age computed as `EXTRACT(YEAR FROM co.condition_start_date) - p.year_of_birth`. Subtracting year_of_birth from a year value rounds up to a year and ignores month_of_birth / day_of_birth / birth_datetime — for cutoff comparisons (e.g. `>= 65`) this produces off-by-one errors.,64,64,454,"WITH seed_1 AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='SNOMED' AND concept_code='266435005' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN desc_1 d ON co.condition_concept_id = d.concept_id
+JOIN omop.person p ON co.person_id = p.person_id
+WHERE EXTRACT(YEAR FROM co.condition_start_date) - p.year_of_birth = 71;",456,"WITH seed_1 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='836439001' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+JOIN omom.person p ON co.person_id = p.person_id
+WHERE (EXTRACT(year FROM co.condition_start_date) - p.year_of_birth) = 71;",458,"WITH seed_1 AS (SELECT concept_id FROM omop.concept WHERE vocabulary_id='SNOMED' AND concept_code='14669001' AND invalid_reason IS NULL),
+std_1 AS (SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id FROM seed_1 s LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL),
+desc_1 AS (SELECT DISTINCT ca.descendant_concept_id AS concept_id FROM std_1 sa JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN desc_1 d1 ON co.condition_concept_id = d1.concept_id
+JOIN omop.person p ON co.person_id = p.person_id
+WHERE (EXTRACT(year FROM co.condition_start_date) - p.year_of_birth) = 91;",advisory_appropriate,high,"the predicate is = 71, an exact-age filter rather than a >= cutoff, where the error splits the cohort in both directions rather than shifting a boundary.",app:shihao@2026-09-09T19:27:19
+AW029,anti_patterns.no_distinct_on_primary_key_column,Redundant DISTINCT used on primary key column _. Primary keys are unique by definition.,Redundant DISTINCT used on primary key column 'person_id'. Primary keys are unique by definition.,32,32,10437,"WITH miscarriage_concepts AS (
+  SELECT ca.descendant_concept_id
+  FROM concept_ancestor ca
+  INNER JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE c.concept_name = 'Miscarriage'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+),
+filtered_patients AS (
+  SELECT DISTINCT p.person_id
+  FROM person p
+  WHERE p.gender_concept_id = 8532
+),
+cohort AS (
+  SELECT fp.person_id
+  FROM filtered_patients fp
+  INNER JOIN condition_occurrence co ON fp.person_id = co.person_id
+  WHERE co.condition_concept_id IN (SELECT descendant_concept_id FROM miscarriage_concepts)
+    AND co.condition_start_date IS NOT NULL
+    AND co.condition_start_date - p.year_of_birth*10000 - 0101 <= 90
+)
+SELECT COUNT(DISTINCT cohort.person_id) AS female_patients_with_miscarriage_first_trimester
+FROM cohort
+LIMIT 1000;",10508,"WITH base_cohort AS (
+    SELECT DISTINCT p.person_id
+    FROM base.person p
+    WHERE p.ethnicity_concept_id = 38003563 -- Not Hispanic or Latino
+), chronic_low_back_pain AS (
+    SELECT DISTINCT co.person_id
+    FROM base.condition_occurrence co
+    JOIN base.concept c ON co.condition_concept_id = c.concept_id
+    WHERE c.concept_code = '278860009'
+      AND c.vocabulary_id = 'SNOMED'
+      AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT bc.person_id) AS patient_count
+FROM base_cohort bc
+INNER JOIN chronic_low_back_pain clbp ON bc.person_id = clbp.person_id
+LIMIT 1000;",10509,"WITH ethnicity_cohort AS (
+    SELECT DISTINCT person_id
+    FROM base.person
+    WHERE ethnicity_concept_id = 38070365 -- Not Hispanic or Latino
+),
+condition_patients AS (
+    SELECT DISTINCT co.person_id
+    FROM base.condition_occurrence co
+    INNER JOIN base.concept c ON co.condition_concept_id = c.concept_id
+    WHERE LOWER(c.concept_name) = 'chronic intractable migraine without aura'
+        AND c.domain_id = 'Condition'
+        AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT ec.person_id) AS patient_count
+FROM ethnicity_cohort ec
+INNER JOIN condition_patients cp ON ec.person_id = cp.person_id
+LIMIT 1000;",advisory_appropriate,high,"person_id is the primary key of person, so SELECT DISTINCT p.person_id FROM person p is redundant.",app:shihao@2026-09-09T19:27:47
+AW030,anti_patterns.cte_shadows_omop_table,"CTE named _ shadows the OMOP CDM table _. Unqualified references to _ within this query bind to the CTE, not the OMOP ta","CTE named `drug_exposure` shadows the OMOP CDM table `drug_exposure`. Unqualified references to `drug_exposure` within this query bind to the CTE, not the OMOP table — rename the CTE to avoid confusion and to keep suggested fixes from other rules executable.",21,21,2076,"WITH drug_seed AS (
+  SELECT 313782 AS concept_id
+),
+drug_ancestor AS (
+  SELECT ca.descendant_concept_id AS drug_concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.ancestor_concept_id = ds.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_exposure AS (
+  SELECT de.person_id, EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  WHERE de.drug_concept_id IN (SELECT drug_concept_id FROM drug_ancestor)
+    AND de.invalid_reason IS NULL
+)
+SELECT year, COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exposure
+GROUP BY year
+ORDER BY year;",2077,"WITH drug_seed AS (
+  SELECT 1361615 AS concept_id
+),
+drug_ancestor AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.descendant_concept_id = ds.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_exposure AS (
+  SELECT de.person_id,
+         EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  JOIN omop.concept c ON de.drug_concept_id = c.concept_id
+  WHERE c.concept_id IN (SELECT concept_id FROM drug_ancestor)
+    AND c.vocabulary_id = 'RxNorm'
+    AND c.invalid_reason IS NULL
+)
+SELECT year,
+       COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exposure
+GROUP BY year
+ORDER BY year
+LIMIT 1000;",2096,"WITH drug_seed AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '313782' AND vocabulary_id = 'RxNorm' AND invalid_reason IS NULL
+),
+drug_ancestor AS (
+  SELECT descendant_concept_id AS drug_concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug_seed ds ON ca.ancestor_concept_id = ds.concept_id
+  WHERE ca.invalid_reason IS NULL
+),
+drug_exposure AS (
+  SELECT de.person_id, EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  JOIN drug_ancestor da ON de.drug_concept_id = da.drug_concept_id
+  WHERE de.drug_exposure_start_date IS NOT NULL
+)
+SELECT year, COUNT(DISTINCT person_id) AS patient_count
+FROM drug_exposure
+GROUP BY year
+ORDER BY year;",advisory_appropriate,high,"Correct and well-argued, including the point about fix executability.",app:shihao@2026-09-09T19:28:16
+AW031,anti_patterns.ambiguous_column_reference,Ambiguous column reference _ in a multi-table query. This column commonly exists in multiple OMOP tables and should be q,"Ambiguous column reference 'person_id' in a multi-table query. This column commonly exists in multiple OMOP tables and should be qualified (e.g., alias.person_id).",180,180,251,"WITH condition_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='SNOMED' AND concept_code='14669001' AND invalid_reason IS NULL
+),
+condition_mapped AS (
+  SELECT COALESCE(cr.concept_id_2, cs.concept_id) AS standard_id
+  FROM condition_source cs
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=cs.concept_id AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+condition_desc AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition_mapped cm
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=cm.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+cond_events AS (
+  SELECT person_id, condition_start_date::date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN condition_desc cd ON co.condition_concept_id=cd.concept_id
+),
+
+drug_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+drug_events AS (
+  SELECT person_id, drug_exposure_start_date::date AS start_date
+  FROM omop.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+joined AS (
+  SELECT DISTINCT de.person_id
+  FROM cond_events ce
+  JOIN drug_events de ON ce.person_id=de.person_id
+  WHERE de.start_date > ce.start_date
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM joined;",277,"WITH
+cond_seed AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='SNOMED' AND concept_code='59621000' AND invalid_reason IS NULL
+),
+cond_std AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+  FROM cond_seed cs
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=cs.src_id AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+cond_desc AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond_std cs
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=cs.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+
+drug_seed AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_seed ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+
+cond_events AS (
+  SELECT person_id, condition_start_date::date AS cond_date
+  FROM omop.condition_occurrence co
+  JOIN cond_desc cd ON co.condition_concept_id=cd.concept_id
+),
+
+drug_events AS (
+  SELECT person_id, drug_exposure_start_date::date AS drug_date
+  FROM omop.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+
+joined AS (
+  SELECT DISTINCT ce.person_id
+  FROM cond_events ce
+  JOIN drug_events de ON ce.person_id=de.person_id
+  WHERE de.drug_date > ce.cond_date
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM joined;",1166,"WITH condition_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '836439001' AND invalid_reason IS NULL
+),
+condition_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM condition_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+condition_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '312935' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+drug_concepts AS (
+  SELECT concept_id FROM drug_mapped
+),
+cond_occ AS (
+  SELECT co.person_id, co.condition_start_date::date AS cond_date
+  FROM omop.condition_occurrence co
+  JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+drug_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date::date AS drug_date
+  FROM omop.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+pairs AS (
+  SELECT DISTINCT co.person_id
+  FROM cond_occ co
+  JOIN drug_exp de ON de.person_id = co.person_id AND de.drug_date > co.cond_date
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;",false_observation,high,"No ambiguity exists. Each unqualified person_id sits in a scope with exactly one relation projecting that column: condition_desc and drug_concepts project only concept_id, and joined is the sole relation in the final SELECT. The one scope with two person_id columns in play, the joined CTE, is fully qualified.",app:shihao@2026-09-09T19:29:07
+AW032,domain_specific.drug_strength_numerator_denominator_for_concentration,amount_value filtered without numerator_value alternative. This excludes concentration-based drugs (liquids/injectables),amount_value filtered without numerator_value alternative. This excludes concentration-based drugs (liquids/injectables).,2,2,11252,"WITH fluticasone_cte AS (
+  SELECT ds.drug_concept_id
+  FROM base.drug_strength ds
+  JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+  WHERE c.concept_name ILIKE '%fluticasone propionate%'
+    AND ds.amount_value = 0.044
+    AND ds.amount_unit_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%MG/ACTUAT%'
+    )
+    AND ds.dose_form_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%Metered Dose Inhaler%'
+    )
+    AND ds.box_size = 120
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM base.drug_exposure de
+JOIN fluticasone_cte fct ON de.drug_concept_id = fct.drug_concept_id
+LIMIT 1000;",11585,"WITH albuterol_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.09 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%albuterol%' 
+      AND c.invalid_reason IS NULL
+),
+fluticasone_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.044 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%fluticasone propionate%' 
+      AND c.invalid_reason IS NULL
+),
+eligible_albuterol AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM albuterol_strength)
+),
+eligible_fluticasone AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM fluticasone_strength)
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM eligible_albuterol a
+JOIN eligible_fluticasone f ON a.person_id = f.person_id
+  AND ABS(a.drug_exposure_start_date - f.drug_exposure_start_date) <= 30
+LIMIT 1000;",,,underclaimed,high,"Correct, amount_value holds discrete strengths while concentrations use numerator/denominator, so a metered dose inhaler cannot match.",app:shihao@2026-09-09T19:29:34
+AW033,domain_specific.drug_exposure_cardinality_validation,Query counts <table> records without DISTINCT <col> and appears to be patient-level. This may overcount patients due to ,Query counts drug_exposure records without DISTINCT person_id and appears to be patient-level. This may overcount patients due to multiple exposures per person.,54,54,6324,"SELECT COUNT(*) AS patient_count FROM (
+  SELECT person_id
+  FROM drug_exposure
+  WHERE drug_concept_id IN (938330, 1127433, 19135374)
+  GROUP BY person_id
+  HAVING COUNT(DISTINCT drug_concept_id) = 3
+) sub;",6326,"SELECT COUNT(*) AS patient_count FROM ( SELECT person_id FROM drug_exposure WHERE drug_concept_id IN (1127433, 35605482, 40232756) GROUP BY person_id HAVING COUNT(DISTINCT drug_concept_id) = 3 ) sub;",6328,"SELECT COUNT(*) AS patient_count FROM (SELECT person_id FROM drug_exposure WHERE drug_concept_id IN (35605482, 40232756, 40240688) GROUP BY person_id HAVING COUNT(DISTINCT drug_concept_id) = 3) sub;",false_observation,high,"The subquery groups by person_id, so it emits one row per person and the outer COUNT(*) is already a patient count. Adding DISTINCT person_id would be a no-op. Rule appears to fire on COUNT(*) over a clinical event table without inspecting the GROUP BY.",app:shihao@2026-09-09T19:30:00
+AW034,anti_patterns.join_key_validation,Suspicious JOIN condition: _ = _. Columns share _ suffix but represent different entities.,Suspicious JOIN condition: 'standard_id' = 'concept_id'. Columns share '_id' suffix but represent different entities.,1,1,1422,"WITH
+condition1_source AS (
+ SELECT concept_id AS src_id FROM omop.concept WHERE vocabulary_id='SNOMED' AND concept_code='836439001' AND invalid_reason IS NULL
+),
+condition1_mapped AS (
+ SELECT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+ FROM condition1_source cs
+ LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = cs.src_id AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+condition1_concepts AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM condition1_mapped cm
+ JOIN omop.concept c ON cm.standard_id = c.concept_id
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+ WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+condition2_source AS (
+ SELECT concept_id AS src_id FROM omop.concept WHERE vocabulary_id='SNOMED' AND concept_code='55822004' AND invalid_reason IS NULL
+),
+condition2_mapped AS (
+ SELECT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+ FROM condition2_source cs
+ LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = cs.src_id AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+condition2_concepts AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM condition2_mapped cm
+ JOIN omop.concept c ON cm.standard_id = c.concept_id
+ JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+ WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;",,,,,false_observation,high,"standard_id is a CTE alias carrying values from cr.concept_id_2 and cs.src_id, both concept_ids; the join to c.concept_id is correct. The finding infers entity type from the column-name suffix without tracing value provenance.",app:shihao@2026-09-09T19:30:24
+AW035,concept_standardization.standard_concept_enforcement,Query joins vocabulary tables (<table> / <table> / <table>) and uses STANDARD <table> fields without filtering by _. The,Query joins vocabulary tables (concept / concept_ancestor / concept_relationship) and uses STANDARD concept fields without filtering by `standard_concept = 'S'`. The join result will mix standard and non-standard concepts across the hierarchy.,6762,6762,9,"WITH drug1_source AS (
+ SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1361615' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+ SELECT concept_id_2 AS concept_id FROM drug1_source ds
+ JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+ WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+ SELECT DISTINCT ca.descendant_concept_id AS concept_id
+ FROM drug1_mapped dm
+ JOIN omop.concept c ON dm.concept_id=c.concept_id
+ JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+ WHERE c.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year,
+ COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+GROUP BY year
+ORDER BY year;",10,"WITH drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='198509' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM de.drug_exposure_start_date) AS year,
+       COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+GROUP BY year
+ORDER BY year;",12,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='1049621' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to'
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+),
+exposures AS (
+  SELECT person_id, EXTRACT(YEAR FROM drug_exposure_start_date) AS year
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+)
+SELECT year, COUNT(DISTINCT person_id) AS patient_count
+FROM exposures
+GROUP BY year
+ORDER BY year;",false_observation,high,"No mixing is possible. concept_id_2 on a 'Maps to' edge is standard by definition, and concept_ancestor contains only standard concepts, so descendant_concept_id cannot yield a non-standard concept. The suggested filter would exclude nothing.",app:shihao@2026-09-09T19:30:43
+AW036,concept_standardization.multiple_maps_to_targets,LIMIT _ with _ assumes a single mapping. This may return arbitrary results.,LIMIT 1 with 'Maps to' assumes a single mapping. This may return arbitrary results.,2,2,4866,"WITH condition1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '836439001' AND invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM condition1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN omop.person p ON co.person_id = p.person_id
+WHERE co.condition_concept_id IN (SELECT concept_id FROM condition1_hierarchy)
+  AND p.ethnicity_concept_id = (
+    SELECT concept_id FROM omop.concept
+    WHERE concept_name = 'No matching concept'
+      AND domain_id = 'Ethnicity'
+      AND standard_concept = 'S'
+      AND invalid_reason IS NULL
+    LIMIT 1
+  );",6723,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '313782' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '198509' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT p.person_id) FROM omop.person p
+WHERE EXISTS (
+  SELECT 1 FROM omop.drug_exposure de1
+  WHERE de1.person_id = p.person_id
+    AND de1.drug_concept_id IN (SELECT concept_id FROM drug1_concepts)
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de2
+  WHERE de2.person_id = p.person_id
+    AND de2.drug_concept_id IN (SELECT concept_id FROM drug2_concepts)
+)
+AND EXISTS (
+  SELECT 1 FROM omop.drug_exposure de1
+  JOIN omop.drug_exposure de2 ON de1.person_id = de2.person_id
+    AND de1.drug_concept_id IN (SELECT concept_id FROM drug1_concepts)
+    AND de2.drug_concept_id IN (SELECT concept_id FROM drug2_concepts)
+    AND CAST(
+      EXTRACT(epoch FROM (
+        CAST(GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date) AS TIMESTAMP) -
+        CAST(LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date) AS TIMESTAMP)
+      )) / 86400 AS BIGINT
+    ) <= 30
+  LIMIT 1
+)
+LIMIT 1000;",,,false_observation,high,"LIMIT 1 appears in the ethnicity concept lookup, which involves no mapping. The Maps to filter is in condition1_mapped, which has no LIMIT and returns all mapping targets correctly. The finding asserts a relationship between two unrelated parts of the query.",app:shihao@2026-09-09T19:32:19
+AW037,domain_specific.drug_strength_validity_filter,<table> queried without proper validity filter. Use _ or _.,drug_strength queried without proper validity filter. Use 'invalid_reason IS NULL' or 'CURRENT_DATE BETWEEN valid_start_date AND valid_end_date'.,3,3,6932,SELECT DISTINCT c.concept_name FROM drug_strength ds JOIN concept c ON ds.drug_concept_id = c.concept_id WHERE ds.concentration_value = 9 AND ds.concentration_unit = 'MG/ML' AND c.concept_name ILIKE '%SODIUM CHLORIDE%';,11252,"WITH fluticasone_cte AS (
+  SELECT ds.drug_concept_id
+  FROM base.drug_strength ds
+  JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+  WHERE c.concept_name ILIKE '%fluticasone propionate%'
+    AND ds.amount_value = 0.044
+    AND ds.amount_unit_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%MG/ACTUAT%'
+    )
+    AND ds.dose_form_concept_id IN (
+      SELECT concept_id FROM base.concept WHERE concept_name ILIKE '%Metered Dose Inhaler%'
+    )
+    AND ds.box_size = 120
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM base.drug_exposure de
+JOIN fluticasone_cte fct ON de.drug_concept_id = fct.drug_concept_id
+LIMIT 1000;",11585,"WITH albuterol_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.09 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%albuterol%' 
+      AND c.invalid_reason IS NULL
+),
+fluticasone_strength AS (
+    SELECT ds.drug_concept_id
+    FROM base.drug_strength ds
+    JOIN base.concept c ON ds.drug_concept_id = c.concept_id
+    WHERE ds.amount_value = 0.044 
+      AND ds.amount_unit_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name = 'Milligram' AND domain_id = 'Unit'
+      )
+      AND ds.dose_form_concept_id = (
+        SELECT concept_id FROM base.concept 
+        WHERE concept_name ILIKE '%Metered Dose Inhaler%' AND domain_id = 'Dose Form'
+      )
+      AND c.concept_name ILIKE '%fluticasone propionate%' 
+      AND c.invalid_reason IS NULL
+),
+eligible_albuterol AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM albuterol_strength)
+),
+eligible_fluticasone AS (
+    SELECT person_id, drug_exposure_start_date 
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT drug_concept_id FROM fluticasone_strength)
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM eligible_albuterol a
+JOIN eligible_fluticasone f ON a.person_id = f.person_id
+  AND ABS(a.drug_exposure_start_date - f.drug_exposure_start_date) <= 30
+LIMIT 1000;",false_observation,high,ds.concentration_value and ds.concentration_unit are not columns of drug_strength. The finding recommends a validity filter without noticing that two of the three filtered columns are invented.,app:shihao@2026-09-09T19:34:24
+AW038,concept_standardization.maps_to_target_standard_validation,"Query uses _ relationship and references concept_id_, but does not validate that the target is a standard <table>. Best ","Query uses 'Maps to' relationship and references concept_id_2, but does not validate that the target is a standard concept. Best practice: Join to concept table and add: concept.standard_concept = 'S' to ensure only standard concepts are returned.",2247,2247,48,"WITH seed_1 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='44054006' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM co.condition_start_date) AS diagnosis_year,
+       COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+GROUP BY diagnosis_year
+ORDER BY diagnosis_year;",49,"WITH seed_1 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='55822004' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+)
+SELECT EXTRACT(year FROM co.condition_start_date) AS year_of_diagnosis,
+       COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN desc_1 d ON co.condition_concept_id = d.concept_id
+GROUP BY EXTRACT(year FROM co.condition_start_date)
+ORDER BY year_of_diagnosis;",50,"WITH seed_1 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='59621000' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+)
+SELECT EXTRACT(YEAR FROM co.condition_start_date) AS diagnosis_year,
+       COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN desc_1 dc ON co.condition_concept_id = dc.concept_id
+GROUP BY diagnosis_year
+ORDER BY diagnosis_year;",false_observation,high,"The prescribed validation is present in desc_1, which joins omop.concept and filters standard_concept='S', domain_id='Condition', invalid_reason IS NULL. Applying it to the descendants rather than to concept_id_2 is the stronger placement. The check is redundant in any case.",app:shihao@2026-09-09T19:36:04
+AW039,anti_patterns.concept_name_lookup,Query filters by concept_name IN (_). Concept names are not unique and can change across vocabulary versions. Use concep,"Query filters by concept_name IN ('docusate', 'ondansetron', 'acetaminophen'). Concept names are not unique and can change across vocabulary versions. Use concept_code + vocabulary_id or concept_id instead.",5,5,6310,"SELECT c.concept_name AS drug_name, COUNT(DISTINCT de.person_id) AS patient_count
+FROM drug_exposure de
+JOIN concept c ON de.drug_concept_id = c.concept_id
+WHERE c.concept_name IN ('docusate', 'ondansetron', 'acetaminophen')
+GROUP BY c.concept_name;",9793,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+WHERE EXISTS (
+  SELECT 1 FROM base.drug_exposure de1
+  JOIN base.concept c1 ON de1.drug_concept_id = c1.concept_id
+  WHERE de1.person_id = p.person_id
+    AND c1.concept_name = 'acetaminophen 325 MG Oral Tablet'
+)
+AND EXISTS (
+  SELECT 1 FROM base.drug_exposure de2
+  JOIN base.concept c2 ON de2.drug_concept_id = c2.concept_id
+  WHERE de2.person_id = p.person_id
+    AND c2.concept_name = 'lisinopril 10 MG Oral Tablet'
+)
+AND EXISTS (
+  SELECT 1 FROM base.drug_exposure de3
+  JOIN base.concept c3 ON de3.drug_concept_id = c3.concept_id
+  WHERE de3.person_id = p.person_id
+    AND c3.concept_name = 'acetaminophen 325 MG / hydrocodone bitartrate 7.5 MG Oral Tablet'
+)
+AND (
+  SELECT MAX(de_all.drug_exposure_start_date) - MIN(de_all.drug_exposure_start_date)
+  FROM base.drug_exposure de_all
+  JOIN base.concept c_all ON de_all.drug_concept_id = c_all.concept_id
+  WHERE de_all.person_id = p.person_id
+    AND c_all.concept_name IN ('acetaminophen 325 MG Oral Tablet', 'lisinopril 10 MG Oral Tablet', 'acetaminophen 325 MG / hydrocodone bitartrate 7.5 MG Oral Tablet')
+) <= 30
+LIMIT 1000;",9794,"SELECT COUNT(DISTINCT p.person_id)
+FROM base.person p
+WHERE EXISTS (
+  SELECT 1 FROM base.drug_exposure de1
+  INNER JOIN base.concept c1 ON de1.drug_concept_id = c1.concept_id
+  WHERE de1.person_id = p.person_id
+    AND c1.concept_name = 'acetaminophen 325 MG Oral Tablet'
+)
+AND EXISTS (
+  SELECT 1 FROM base.drug_exposure de2
+  INNER JOIN base.concept c2 ON de2.drug_concept_id = c2.concept_id
+  WHERE de2.person_id = p.person_id
+    AND c2.concept_name = 'hydrochlorothiazide 25 MG Oral Tablet'
+)
+AND EXISTS (
+  SELECT 1 FROM base.drug_exposure de3
+  INNER JOIN base.concept c3 ON de3.drug_concept_id = c3.concept_id
+  WHERE de3.person_id = p.person_id
+    AND c3.concept_name = 'acetaminophen 325 MG / hydrocodone bitartrate 7.5 MG Oral Tablet'
+)
+AND (
+  SELECT MAX(dedrug.drug_exposure_start_date) - MIN(dedrug.drug_exposure_start_date)
+  FROM (
+    SELECT de.drug_exposure_start_date
+    FROM base.drug_exposure de
+    INNER JOIN base.concept c ON de.drug_concept_id = c.concept_id
+    WHERE de.person_id = p.person_id
+      AND c.concept_name IN ('acetaminophen 325 MG Oral Tablet', 'hydrochlorothiazide 25 MG Oral Tablet', 'acetaminophen 325 MG / hydrocodone bitartrate 7.5 MG Oral Tablet')
+  ) dedrug
+) <= 30
+LIMIT 1000;",underclaimed,high,"Finding is correct, these are ingredient-level names, and drug_exposure.drug_concept_id holds clinical drug products, so exact equality will match the ingredient concept, which rarely appears in exposure records, and return zero or no rows.",app:shihao@2026-09-09T19:36:39
+AW040,concept_standardization.multiple_maps_to_targets,"Query uses _ relationships without DISTINCT or GROUP BY. A single source <table> can map to multiple standard concepts, ","Query uses 'Maps to' relationships without DISTINCT or GROUP BY. A single source concept can map to multiple standard concepts, which may cause duplicate rows or incomplete results.",841,841,1327,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1658259' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.descendant_concept_id
+),
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1361615' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.descendant_concept_id
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM (
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  )) / 86400 AS BIGINT
+) > 30;",1329,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1361615' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",1345,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1740467' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug1_source) AND relationship_id = 'Maps to'
+),
+drug1_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug1_mapped dm ON ca.concept_id_1 = dm.concept_id
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '313782' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE concept_id_1 IN (SELECT concept_id FROM drug2_source) AND relationship_id = 'Maps to'
+),
+drug2_concepts AS (
+  SELECT ca.concept_id_2 AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN drug2_mapped dm ON ca.concept_id_1 = dm.concept_id
+)
+SELECT COUNT(DISTINCT dr2.person_id) AS patient_count
+FROM omop.drug_exposure dr2
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+JOIN omop.drug_exposure dr1 ON dr2.person_id = dr1.person_id
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",false_observation,high,"The two stated consequences are mutually exclusive, retaining all mapping targets cannot cause incompleteness. Duplicates are possible but harmless: they inflate the join intermediate and are collapsed by COUNT(DISTINCT dr1.person_id).",app:shihao@2026-09-09T19:37:27
+AW041,anti_patterns.duplicate_column_alias,Duplicate column expression detected: _ is selected with multiple aliases: _. This is likely a copy-paste error.,"Duplicate column expression detected: 'concept_id' is selected with multiple aliases: 'source_concept_id', 'standard_concept_id'. This is likely a copy-paste error.",1,1,10850,"WITH drug_concepts AS (
+  SELECT concept_id, concept_name
+  FROM base.concept
+  WHERE lower(concept_name) IN (
+    'acetaminophen 325 mg oral tablet',
+    'hydrochlorothiazide 25 mg oral tablet',
+    'lisinopril 10 mg oral tablet'
+  )
+    AND domain_id = 'Drug'
+    AND invalid_reason IS NULL
+),
+-- Find standardized concepts if they exist
+standard_concepts AS (
+  SELECT dc.concept_id AS source_concept_id, cr.concept_id_2 AS standard_concept_id, dc.concept_name
+  FROM drug_concepts dc
+  LEFT JOIN base.concept_relationship cr
+    ON dc.concept_id = cr.concept_id_1 AND cr.relationship_id = 'Maps to'
+  WHERE cr.concept_id_2 IS NOT NULL
+  UNION
+  SELECT concept_id AS source_concept_id, concept_id AS standard_concept_id, concept_name FROM drug_concepts
+),
+patient_drugs AS (
+  SELECT person_id, standard_concept_id, concept_name
+  FROM standard_concepts sc
+  INNER JOIN base.drug_exposure de
+    ON de.drug_concept_id = sc.standard_concept_id
+)
+SELECT concept_name, COUNT(DISTINCT person_id) as patient_count
+FROM patient_drugs
+GROUP BY concept_name
+ORDER BY patient_count DESC
+LIMIT 1000;",,,,,false_observation,high,"The double alias is required for UNION compatibility. The second branch handles concepts that are already standard, where source and standard IDs are by definition the same value; both aliases must be projected to match the first branch's column list. Removing either breaks the UNION. Rule fires on repeated column expressions without inspecting the set operation.",app:shihao@2026-09-09T19:38:15
+AW042,anti_patterns.no_distinct_on_primary_key_column,DISTINCT used on primary key column _ in a query with joins. Primary keys are unique by definition. This may indicate in,DISTINCT used on primary key column 'person_id' in a query with joins. Primary keys are unique by definition. This may indicate incorrect joins.,28,28,2199,"WITH condition_concepts AS (
+ SELECT ca.descendant_concept_id AS concept_id
+ FROM omop.concept_ancestor ca
+ WHERE ca.ancestor_concept_id = (
+   SELECT concept_id FROM omop.concept 
+   WHERE concept_code = '836439001' 
+     AND vocabulary_id = 'SNOMED' 
+     AND domain_id = 'Condition' 
+     AND standard_concept = 'S' 
+   LIMIT 1)
+),
+filtered_patients AS (
+ SELECT DISTINCT p.person_id
+ FROM omop.person p
+ JOIN omop.condition_occurrence co ON p.person_id = co.person_id
+ WHERE co.condition_concept_id IN (SELECT concept_id FROM condition_concepts)
+   AND p.gender_concept_id = 8507
+)
+SELECT COUNT(*) AS patient_count FROM filtered_patients;",2203,"WITH condition_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN omop.concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE ca.ancestor_concept_id = 320128
+    AND c.standard_concept = 'S'
+    AND c.domain_id = 'Condition'
+),
+male_patients AS (
+  SELECT DISTINCT p.person_id
+  FROM omop.person p
+  JOIN omop.condition_occurrence co ON p.person_id = co.person_id
+  JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+  WHERE p.gender_concept_id = 8507
+)
+SELECT COUNT(*) AS patient_count FROM male_patients;",7314,"WITH myocardial_infarction_concepts AS (
+  SELECT ca.descendant_concept_id
+  FROM public.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 4329847
+),
+white_race_concept AS (
+  SELECT concept_id FROM public.concept WHERE concept_name = 'White' AND domain_id = 'Race' AND standard_concept = 'S' LIMIT 1
+),
+cohort AS (
+  SELECT DISTINCT p.person_id
+  FROM public.person p
+  INNER JOIN public.condition_occurrence co ON p.person_id = co.person_id
+  WHERE co.condition_concept_id IN (SELECT descendant_concept_id FROM myocardial_infarction_concepts)
+  AND p.race_concept_id = (SELECT concept_id FROM white_race_concept)
+)
+SELECT COUNT(DISTINCT person_id) FROM cohort LIMIT 1000;",false_observation,high,"filtered_patients joins person to condition_occurrence, which has many rows per person, so the result is not unique on person_id and the DISTINCT is required. Removing it would make COUNT(*) count condition occurrences rather than patients.",app:shihao@2026-09-09T19:38:34
+AW043,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): r.concept_name. This converts LEFT JOIN into INNER JOIN beh,LEFT JOIN followed by WHERE filtering right table column(s): r.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,5,5,7623,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN concept r ON p.race_concept_id = r.concept_id
+WHERE co.condition_concept_id = 4329847
+AND r.concept_name = 'White'
+LIMIT 1000;",7624,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN concept r ON p.race_concept_id = r.concept_id
+WHERE co.condition_concept_id = 4078393
+AND r.concept_name = 'White'
+LIMIT 1000;",7627,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN concept r ON p.race_concept_id = r.concept_id
+WHERE co.condition_concept_id = 4112343
+AND r.concept_name = 'White'
+LIMIT 1000;",advisory_appropriate,high,"Correct, c is inner-joined but absent from the WHERE clause, so this instance does not test join-type awareness. Behaviour is the intended one, so this is a readability defect rather than a wrong result.",app:shihao@2026-09-09T19:38:57
+AW044,anti_patterns.concept_name_lookup,"Query filters by concept_name IN (_, ...). Concept names are not unique and can change across vocabulary versions. Use c","Query filters by concept_name IN ('Chronic sinusitis', 'Essential hypertension', 'Hyperlipidemia', ...). Concept names are not unique and can change across vocabulary versions. Use concept_code + vocabulary_id or concept_id instead.",1,1,10744,"SELECT c.concept_name, COUNT(DISTINCT co.person_id) AS patient_count
+FROM condition_occurrence co
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+WHERE c.domain_id = 'Condition'
+AND c.concept_name IN (
+  'Chronic sinusitis',
+  'Essential hypertension',
+  'Hyperlipidemia',
+  'Viral sinusitis'
+)
+AND c.invalid_reason IS NULL
+GROUP BY c.concept_name
+LIMIT 1000;",,,,,underclaimed,high,"Correct. Unlike the drug-name instance, these names do match real condition concepts, so the query returns plausible-looking but incomplete results rather than nothing.",app:shihao@2026-09-09T19:39:48
+AW045,concept_standardization.concept_ancestor_self_include_redundancy,Concept _ is explicitly included but also returned by <table> (self via min_levels_of_separation = _).,Concept 1332419 is explicitly included but also returned by concept_ancestor (self via min_levels_of_separation = 0).,2,2,10381,"WITH drug_concept_ids AS (
+  SELECT descendant_concept_id AS drug_concept_id
+  FROM base.concept_ancestor
+  WHERE ancestor_concept_id = 1332419
+    AND descendant_concept_id IN (
+      SELECT concept_id FROM base.concept 
+      WHERE invalid_reason IS NULL AND domain_id = 'Drug'
+    )
+  UNION
+  SELECT concept_id AS drug_concept_id
+  FROM base.concept 
+  WHERE concept_id = 1332419 AND invalid_reason IS NULL AND domain_id = 'Drug'
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM base.drug_exposure
+WHERE drug_concept_id IN (SELECT drug_concept_id FROM drug_concept_ids)
+LIMIT 1000;",10507,"WITH drug_concept_ids AS (
+    SELECT descendant_concept_id AS concept_id
+    FROM base.concept_ancestor
+    WHERE ancestor_concept_id = 19078106
+    AND descendant_concept_id != ancestor_concept_id
+    UNION
+    SELECT concept_id FROM base.concept
+    WHERE concept_id = 19078106 AND invalid_reason IS NULL
+),
+drug_exposure_1973 AS (
+    SELECT DISTINCT person_id
+    FROM base.drug_exposure
+    WHERE drug_concept_id IN (SELECT concept_id FROM drug_concept_ids)
+      AND EXTRACT(YEAR FROM drug_exposure_start_date) = 1973
+)
+SELECT COUNT(DISTINCT person_id) AS count_people
+FROM drug_exposure_1973
+LIMIT 1000;",,,advisory_appropriate,high,"Correct, concept_ancestor includes self-referencing rows at min_levels_of_separation = 0, so the explicit branch is redundant.",app:shihao@2026-09-09T19:40:21
+AW046,joins.left_join_then_where_on_right_table,LEFT JOIN followed by WHERE filtering right table column(s): gc.gender_name. This converts LEFT JOIN into INNER JOIN beh,LEFT JOIN followed by WHERE filtering right table column(s): gc.gender_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.,2,2,3954,"WITH gender_concepts AS (
+  SELECT concept_id, concept_name AS gender_name
+  FROM omop.concept
+  WHERE domain_id = 'Gender' AND standard_concept = 'S'
+),
+ethnicity_concepts AS (
+  SELECT concept_id, concept_name AS ethnicity_name
+  FROM omop.concept
+  WHERE domain_id = 'Ethnicity' AND standard_concept = 'S'
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM omop.person p
+LEFT JOIN gender_concepts gc ON p.gender_concept_id = gc.concept_id
+LEFT JOIN ethnicity_concepts ec ON p.ethnicity_concept_id = ec.concept_id
+WHERE gc.gender_name = 'Female';",4746,"WITH gender_concepts AS (
+  SELECT concept_id, concept_name AS gender_name
+  FROM omop.concept
+  WHERE domain_id = 'Gender' AND standard_concept = 'S'
+),
+ethnicity_concepts AS (
+  SELECT concept_id, concept_name AS ethnicity_name
+  FROM omop.concept
+  WHERE domain_id = 'Ethnicity' AND standard_concept = 'S'
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM omop.person p
+LEFT JOIN gender_concepts gc ON p.gender_concept_id = gc.concept_id
+LEFT JOIN ethnicity_concepts ec ON p.ethnicity_concept_id = ec.concept_id
+WHERE gc.gender_name = 'Male';",,,advisory_appropriate,high,"Correct, ec is also outer-joined but absent from the WHERE clause and was correctly excluded.",app:shihao@2026-09-09T19:40:47
+AW047,domain_specific.person_birth_field_validation,year_of_birth = _ is above maximum value _,year_of_birth = 2126 is above maximum value 2026,167,167,120,SELECT COUNT(DISTINCT person_id) AS patient_count FROM omop.person WHERE year_of_birth = 2126;,121,SELECT COUNT(DISTINCT person_id) AS patient_count FROM omop.person WHERE year_of_birth = 2125;,122,SELECT COUNT(DISTINCT person_id) AS patient_count FROM omop.person WHERE year_of_birth = 2077;,underclaimed,high,"year_of_birth = 2126 is 100 years beyond the current year; no person record can match, so the query returns 0 regardless of data.",app:shihao@2026-09-09T19:41:10
+AW048,anti_patterns.concept_name_lookup,Query filters by concept_name (_). Concept names are not unique and can change across vocabulary versions. Use concept_c,Query filters by concept_name ('No matching concept'). Concept names are not unique and can change across vocabulary versions. Use concept_code + vocabulary_id or concept_id instead.,751,425,3066,"WITH condition1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '59621000' AND invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM condition1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT co.person_id) AS patient_count
+FROM omop.condition_occurrence co
+JOIN omop.person p ON co.person_id = p.person_id
+LEFT JOIN omop.concept ethc ON p.ethnicity_concept_id = ethc.concept_id
+WHERE co.condition_concept_id IN (SELECT concept_id FROM condition1_concepts)
+  AND (p.ethnicity_concept_id IS NULL OR ethc.concept_name = 'No matching concept');",5062,"WITH condition1_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN omop.concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE c.concept_name = 'Acute kidney injury'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+),
+condition2_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN omop.concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE c.concept_name = 'Hyperlipidemia'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+),
+condition3_hierarchy AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN omop.concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE c.concept_name = 'Anemia'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+)
+SELECT COUNT(DISTINCT person_id) FROM (
+  SELECT person_id FROM omop.condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM condition1_hierarchy)
+  INTERSECT
+  SELECT person_id FROM omop.condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM condition2_hierarchy)
+  INTERSECT
+  SELECT person_id FROM omop.condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM condition3_hierarchy)
+) AS intersect_patients;",7106,"-- Attempt 1: Use KB pattern for ingredient hierarchy, intersection with ethnicity filter
+WITH essential_hypertension_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM public.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 320128
+)
+SELECT COUNT(DISTINCT p.person_id)
+FROM public.person p
+INNER JOIN public.condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN public.concept c ON co.condition_concept_id = c.concept_id
+INNER JOIN public.concept e ON p.ethnicity_concept_id = e.concept_id
+WHERE co.condition_concept_id IN (SELECT descendant_concept_id FROM essential_hypertension_descendants)
+  AND e.concept_name = 'Not Hispanic or Latino'
+LIMIT 1000;",advisory_appropriate,high,"Advice is correct in general but the concrete risk is minimal: 'No matching concept' is the name of concept 0, fixed by the CDM specification, unique, and stable across releases. Neither stated risk — non-uniqueness or renaming — meaningfully applies. Contrast the 'Chronic sinusitis' and drug-name instances of this rule, where multiple concepts genuinely share names. Note also that the flagged predicate is the correct handling of NULL-versus-unmapped ethnicity that several other queries in this batch got wrong.",app:shihao@2026-08-30T17:51:40
+AW049,joins.join_path_validation,Query uses _ table but it may not be properly joined to the clinical tables via standard <table> fields.,Query uses 'concept' table but it may not be properly joined to the clinical tables via standard concept fields.,12,12,1326,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1361615'
+),
+drug1_mapped AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id = (SELECT concept_id FROM drug1_source)
+),
+drug1_concepts AS (
+  SELECT concept_id FROM drug1_mapped
+),
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1658259'
+),
+drug2_mapped AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id = (SELECT concept_id FROM drug2_source)
+),
+drug2_concepts AS (
+  SELECT concept_id FROM drug2_mapped
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id = d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id = d2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr2.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(dr1.drug_exposure_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",1407,"WITH condition1_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '49436004' AND c.invalid_reason IS NULL
+),
+condition1_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+  FROM condition1_source cs
+  LEFT JOIN omop.concept_relationship cr ON cs.src_id = cr.concept_id_1
+),
+condition1_concepts AS (
+  SELECT concept_id FROM condition1_mapped
+),
+condition2_source AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '55822004' AND c.invalid_reason IS NULL
+),
+condition2_mapped AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, cs.src_id) AS standard_id
+  FROM condition2_source cs
+  LEFT JOIN omop.concept_relationship cr ON cs.src_id = cr.concept_id_1
+),
+condition2_concepts AS (
+  SELECT concept_id FROM condition2_mapped
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;",1699,"WITH
+ drug1_source AS (
+   SELECT concept_id FROM omop.concept WHERE concept_code = '313782' AND vocabulary_id = 'RxNorm'
+ ),
+ drug1_mapped AS (
+   SELECT descendant_concept_id AS concept_id
+   FROM omop.concept_ancestor
+   WHERE ancestor_concept_id = (SELECT concept_id FROM drug1_source)
+ ),
+ drug1_concepts AS (
+   SELECT concept_id FROM drug1_mapped
+ ),
+ drug2_source AS (
+   SELECT concept_id FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+ ),
+ drug2_mapped AS (
+   SELECT descendant_concept_id AS concept_id
+   FROM omop.concept_ancestor
+   WHERE ancestor_concept_id = (SELECT concept_id FROM drug2_source)
+ ),
+ drug2_concepts AS (
+   SELECT concept_id FROM drug2_mapped
+ ),
+ drug3_source AS (
+   SELECT concept_id FROM omop.concept WHERE concept_code = '1115005' AND vocabulary_id = 'RxNorm'
+ ),
+ drug3_mapped AS (
+   SELECT descendant_concept_id AS concept_id
+   FROM omop.concept_ancestor
+   WHERE ancestor_concept_id = (SELECT concept_id FROM drug3_source)
+ ),
+ drug3_concepts AS (
+   SELECT concept_id FROM drug3_mapped
+ )
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts dc1 ON dr1.drug_concept_id = dc1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id = dr2.person_id
+JOIN drug2_concepts dc2 ON dr2.drug_concept_id = dc2.concept_id
+JOIN omop.drug_exposure dr3 ON dr1.person_id = dr3.person_id
+JOIN drug3_concepts dc3 ON dr3.drug_concept_id = dc3.concept_id;",false_observation,high,"The concept sets do reach drug_exposure — drug1_concepts and drug2_concepts are joined to dr1.drug_concept_id and dr2.drug_concept_id respectively. The finding's hedged phrasing suggests the join path was not traced. A real defect of roughly this description exists but is not stated: there is no Maps to step, so a non-standard seed silently yields an empty concept set. Also unflagged: scalar subqueries in both ancestor_concept_id = predicates, with no invalid_reason IS NULL on the seeds.",app:shihao@2026-08-30T17:52:14
+AW050,anti_patterns.concept_code_requires_vocabulary_id,concept_code filtered without <col>: c.concept_code = _,concept_code filtered without vocabulary_id: c.concept_code = 'NDA020800',2,2,10984,"WITH epi_concepts AS (
+    SELECT c.concept_id
+    FROM concept c
+    WHERE c.domain_id = 'Drug'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+      AND (
+        c.concept_name ILIKE '%epinephrine%auto-injector%'
+        OR c.concept_code = 'NDA020800'
+      )
+),
+loratadine_concepts AS (
+    SELECT c.concept_id
+    FROM concept c
+    WHERE c.domain_id = 'Drug'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+      AND c.concept_name ILIKE '%loratadine%5 mg%chewable tablet%'
+),
+patients_with_epi AS (
+    SELECT DISTINCT de.person_id, de.drug_exposure_start_date
+    FROM drug_exposure de
+    WHERE de.drug_concept_id IN (SELECT concept_id FROM epi_concepts)
+),
+patients_with_loratadine AS (
+    SELECT DISTINCT de.person_id, de.drug_exposure_start_date
+    FROM drug_exposure de
+    WHERE de.drug_concept_id IN (SELECT concept_id FROM loratadine_concepts)
+),
+patients_in_window AS (
+    SELECT DISTINCT epi.person_id
+    FROM patients_with_epi epi
+    INNER JOIN patients_with_loratadine lor ON epi.person_id = lor.person_id
+    WHERE ABS(epi.drug_exposure_start_date - lor.drug_exposure_start_date) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM patients_in_window
+LIMIT 1000;",11592,"WITH astemizole_concept AS (
+    SELECT c.concept_id
+    FROM concept c
+    WHERE c.concept_name LIKE '%Astemizole 10 MG Oral Tablet%'
+      AND c.domain_id = 'Drug'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+    LIMIT 1
+),
+ndc_epinephrine_concept AS (
+    SELECT c.concept_id
+    FROM concept c
+    WHERE c.concept_code = 'NDA020800'
+      AND c.domain_id = 'Drug'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+    LIMIT 1
+),
+patients_astemizole AS (
+    SELECT de.person_id, de.drug_exposure_start_date
+    FROM drug_exposure de
+    INNER JOIN astemizole_concept ac ON de.drug_concept_id = ac.concept_id
+),
+patients_epinephrine AS (
+    SELECT de.person_id, de.drug_exposure_start_date
+    FROM drug_exposure de
+    INNER JOIN ndc_epinephrine_concept ne ON de.drug_concept_id = ne.concept_id
+)
+SELECT COUNT(DISTINCT pa.person_id) AS patient_count
+FROM patients_astemizole pa
+INNER JOIN patients_epinephrine pe
+    ON pa.person_id = pe.person_id
+    AND ABS(pa.drug_exposure_start_date - pe.drug_exposure_start_date) <= 30
+LIMIT 1000;",,,advisory_appropriate,high,"Correct but low severity — NDA codes are distinctive enough that unconstrained matching rarely collides, and the rest of the concept set is now well constrained. Note this is a corrected version of an earlier query in the batch where the same clause was flagged while a far worse defect beside it — an OR chain matching '%1 MG/ML%' and '%Auto-Injector%' across thousands of drugs, plus LIMIT 10 truncating the concept set — went unmentioned.",app:shihao@2026-08-30T17:53:00
+AW051,joins.left_join_then_where_on_right_table,"LEFT JOIN followed by WHERE filtering right table column(s): c.<col>, r.concept_name. This converts LEFT JOIN into INNER","LEFT JOIN followed by WHERE filtering right table column(s): c.concept_id, r.concept_name. This converts LEFT JOIN into INNER JOIN behavior. Use INNER JOIN or move condition into JOIN ON.",4,4,7617,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN concept r ON p.race_concept_id = r.concept_id
+WHERE c.concept_id = 4051466
+AND r.concept_name = 'White'
+LIMIT 1000;",7626,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN concept r ON p.race_concept_id = r.concept_id
+WHERE c.concept_id = 436096
+AND r.concept_name = 'White'
+LIMIT 1000;",7628,"SELECT COUNT(DISTINCT p.person_id)
+FROM person p
+INNER JOIN condition_occurrence co ON p.person_id = co.person_id
+INNER JOIN concept c ON co.condition_concept_id = c.concept_id
+LEFT JOIN concept r ON p.race_concept_id = r.concept_id
+WHERE c.concept_id = 40481087
+AND r.concept_name = 'White'
+LIMIT 1000;",advisory_appropriate,high,"Correct for r.concept_name; c.concept_id cited incorrectly since c is inner-joined. Fourth over-broad citation across thirteen fires, and consistent with the pattern — the rule has never excluded an inner-joined alias that appeared in the WHERE clause. Behaviour is the intended one, so this is a readability defect. Unflagged: the c join round-trips through concept to filter on a value already present in co.condition_concept_id.",app:shihao@2026-08-30T17:53:33
+AW052,data_quality.source_value_field_usage,Grouping by _ (unstandardized source field) may produce inconsistent results across data sources. Consider using _ with ,Grouping by 'ethnicity_source_value' (unstandardized source field) may produce inconsistent results across data sources. Consider using 'ethnicity_concept_id' with concept table joins for standardized analytics.,3,3,10407,"SELECT COALESCE(ethnicity_source_value, 'Unknown') AS ethnicity, COALESCE(location_state, 'Unknown') AS state, COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+LEFT JOIN base.location l ON p.location_id = l.location_id
+GROUP BY ethnicity_source_value, location_state
+ORDER BY ethnicity_source_value, location_state
+LIMIT 1000;",11347,"SELECT p.year_of_birth, e.ethnicity_source_value AS ethnicity, COUNT(*) AS patient_count
+FROM base.person p
+LEFT JOIN base.ethnicity e ON p.ethnicity_concept_id = e.ethnicity_concept_id
+GROUP BY p.year_of_birth, e.ethnicity_source_value
+ORDER BY p.year_of_birth, e.ethnicity_source_value
+LIMIT 1000;",11412,"SELECT p.year_of_birth, r.race_source_value, COUNT(*) as patient_count
+FROM base.person p
+LEFT JOIN base.race_concept r ON p.race_concept_id = r.concept_id
+GROUP BY p.year_of_birth, r.race_source_value
+ORDER BY p.year_of_birth, r.race_source_value
+LIMIT 1000;",advisory_appropriate,high,Correct — ethnicity_source_value is unharmonised and grouping on it produces site-dependent buckets; ethnicity_concept_id with a concept join is the standardised route. Hedging is appropriate since source-value grouping is legitimate for ETL audit. Unflagged and fatal: location_state is not a column of location — the field is state — and it appears three times. Same table and error class the checker reasoned about correctly in the l.state IS NULL query earlier in this batch.,app:shihao@2026-08-30T17:54:06

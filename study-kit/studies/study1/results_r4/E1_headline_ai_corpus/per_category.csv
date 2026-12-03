@@ -1,0 +1,9 @@
+category,violations,share_pct
+anti_patterns,3244,62.6
+concept_standardization,1464,28.25
+temporal,198,3.82
+data_quality,165,3.18
+parse,98,1.89
+joins,7,0.14
+meta,4,0.08
+domain_specific,2,0.04

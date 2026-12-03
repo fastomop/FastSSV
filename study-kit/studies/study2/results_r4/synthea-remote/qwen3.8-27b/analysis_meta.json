@@ -1,0 +1,243 @@
+{
+  "date": "2026-11-14T22:22:59",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/analyze_study2.py studies/study2/results_r4/synthea-remote/qwen3.8-27b/records.jsonl",
+  "inputs": {
+    "studies/study2/results_r4/synthea-remote/qwen3.8-27b/records.jsonl": "43bd812953160eb9050901b047538d7a67c2985915ccd57eb9878d3ae1cb2378",
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f"
+  },
+  "study": "S2_analysis",
+  "endpoint": "synthea-remote",
+  "records": "studies/study2/results_r4/synthea-remote/qwen3.8-27b/records.jsonl",
+  "n_questions": 544,
+  "n_clusters": 55,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.8051470588235294,
+      "correct_base": 0.8069852941176471,
+      "executes": 0.8694852941176471,
+      "silent_wrong": 0.06433823529411764,
+      "mean_rounds": 0.0,
+      "final_failures": 71,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.9154411764705882,
+      "correct_base": 0.9191176470588235,
+      "executes": 1.0,
+      "silent_wrong": 0.08455882352941177,
+      "mean_rounds": 0.16176470588235295,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 2,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2": {
+      "correct_all": 0.9283088235294118,
+      "correct_base": 0.9301470588235294,
+      "executes": 0.9908088235294118,
+      "silent_wrong": 0.0625,
+      "mean_rounds": 0.19852941176470587,
+      "final_failures": 5,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.9375,
+      "correct_base": 0.9430147058823529,
+      "executes": 1.0,
+      "silent_wrong": 0.0625,
+      "mean_rounds": 0.20772058823529413,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 2,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2e": {
+      "correct_all": 0.9154411764705882,
+      "correct_base": 0.9172794117647058,
+      "executes": 0.9908088235294118,
+      "silent_wrong": 0.07536764705882353,
+      "mean_rounds": 0.125,
+      "final_failures": 5,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2E": {
+      "correct_all": 0.9117647058823529,
+      "correct_base": 0.9136029411764706,
+      "executes": 0.9908088235294118,
+      "silent_wrong": 0.07904411764705882,
+      "mean_rounds": 0.125,
+      "final_failures": 5,
+      "final_timeouts_known": 2,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A4": {
+      "correct_all": 0.9154411764705882,
+      "correct_base": 0.9191176470588235,
+      "executes": 1.0,
+      "silent_wrong": 0.08455882352941177,
+      "mean_rounds": 0.13419117647058823,
+      "final_failures": 0,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 2,
+      "output_truncated": 1,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A2-A1": {
+      "status": "confirmatory",
+      "rd": 0.012867647058823529,
+      "ci": [
+        -0.0034423407917383822,
+        0.03294573643410853
+      ],
+      "b": 10,
+      "c": 3,
+      "mde": 0.019000000000000013
+    },
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.022058823529411766,
+      "ci": [
+        -0.002028397565922921,
+        0.04929577464788732
+      ],
+      "b": 14,
+      "c": 2,
+      "mde": 0.021000000000000015
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.11029411764705882,
+      "ci": [
+        0.044145873320537425,
+        0.19101123595505617
+      ],
+      "b": 60,
+      "c": 0,
+      "mde": 0.04000000000000003
+    },
+    "A2-A0": {
+      "status": "exploratory",
+      "rd": 0.12316176470588236,
+      "ci": [
+        0.04954128440366973,
+        0.21787709497206703
+      ],
+      "b": 67,
+      "c": 0,
+      "mde": 0.04250000000000003
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.1323529411764706,
+      "ci": [
+        0.052083333333333336,
+        0.2286282306163022
+      ],
+      "b": 72,
+      "c": 0,
+      "mde": 0.04400000000000003
+    },
+    "A2e-A0": {
+      "status": "exploratory",
+      "rd": 0.11029411764705882,
+      "ci": [
+        0.039783001808318265,
+        0.1935483870967742
+      ],
+      "b": 60,
+      "c": 0,
+      "mde": 0.04000000000000003
+    },
+    "A2E-A1": {
+      "status": "exploratory",
+      "rd": -0.003676470588235294,
+      "ci": [
+        -0.012320328542094456,
+        0.005434782608695652
+      ],
+      "b": 2,
+      "c": 4,
+      "mde": 0.011500000000000007
+    },
+    "A4-A1": {
+      "status": "exploratory",
+      "rd": 0.0,
+      "ci": [
+        -0.0068143100511073255,
+        0.0074211502782931356
+      ],
+      "b": 2,
+      "c": 2,
+      "mde": 0.007500000000000003
+    },
+    "A4-A0": {
+      "status": "exploratory",
+      "rd": 0.11029411764705882,
+      "ci": [
+        0.04086021505376344,
+        0.19433962264150945
+      ],
+      "b": 60,
+      "c": 0,
+      "mde": 0.04000000000000003
+    }
+  },
+  "detection": {
+    "cells": {
+      "crash": {
+        "n": 71,
+        "error_tier": 67,
+        "any_finding": 67
+      },
+      "silent-wrong": {
+        "n": 35,
+        "error_tier": 0,
+        "any_finding": 5
+      },
+      "correct": {
+        "n": 438,
+        "error_tier": 0,
+        "any_finding": 15
+      }
+    },
+    "sensitivity_wrong": 0.6320754716981132,
+    "sensitivity_silent_wrong": 0.0,
+    "specificity_correct": 1.0,
+    "trigger_mismatch": [
+      0,
+      544
+    ]
+  }
+}

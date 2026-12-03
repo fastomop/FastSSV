@@ -1,0 +1,8 @@
+mutator,target_category,eligible_templates,packages,recall,ci_low,ci_high,meets_floor
+concept_swap,concept_standardization,1107,24,0.0181,0.0038,0.0969,True
+join_key_break,joins,854,20,0.4368,0.1922,0.9196,True
+datetime_literal,temporal,3,2,0.0,,,False
+vocab_insert,data_quality,2815,21,1.0,1.0,1.0,True
+type_mismatch,data_quality,0,0,0.0,,,False
+age_arithmetic,domain_specific,6,3,0.0,,,False
+limit_no_order,anti_patterns,2549,21,0.0,0.0,0.0,True

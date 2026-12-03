@@ -1,0 +1,65 @@
+item_id,label,confidence,evidence,rater,saved_at
+A004,true_positive,high,"table 'race_concept' does not exist in OMOP CDM 5.4 schema, hallucination.",shihao,2026-09-09T17:56:02
+A009,true_positive,high,Column 'concentration_value' does not exist in table 'drug_strength'.,shihao,2026-09-09T17:58:45
+A018,true_positive,high,Column 'concept_synonym' does not exist in table 'concept_synonym'.,shihao,2026-09-09T18:02:23
+A019,true_positive,high,"CDM standard is SNOMED, however the agent here is using icd9cm",shihao,2026-09-09T18:03:15
+A020,out_of_scope,high,this is more a postgres datatype error,shihao,2026-09-09T18:03:39
+A034,true_positive,high,same error as A031,shihao,2026-09-09T18:11:12
+A040,true_positive,high,same issue as a031,shihao,2026-09-09T18:14:06
+A048,out_of_scope,high,database error,shihao,2026-09-09T18:18:08
+A049,true_positive,high,Table 'drug_concept' does not exist in OMOP CDM 5.4 schema.,shihao,2026-09-09T18:18:26
+A050,true_positive,high,Column 'concept_idansen' does not exist in table 'concept_relationship'.,shihao,2026-09-09T18:18:34
+A057,true_positive,high,Table 'condition_ancestor' does not exist in OMOP CDM 5.4 schema.,shihao,2026-09-09T18:20:13
+A058,true_positive,high,Column 'invalid_reason' does not exist in table 'drug_exposure'.,shihao,2026-09-09T18:20:24
+A064,false_positive,high,"c1/c2 are numbered by CTE, not by relationship side.",shihao,2026-09-09T18:21:37
+A001,true_positive,high,"column 'concept_id' does not exist in table 'concept_ancestor', hallucination.",shihao,2026-09-09T17:55:31
+A002,true_positive,high,"table 'conceptά' does not exist in OMOP CDM 5.4 schema, hallucination.",shihao,2026-09-09T17:55:36
+A003,true_positive,high,"table 'concept_concept' does not exist in OMOP CDM 5.4 schema, hallucination.",shihao,2026-09-09T17:55:38
+A005,false_positive,high,"The finding is wrong. drug_exposure and drug_strength are joined transitively. The CTE projects ds.drug_concept_id out of drug_strength, and the outer query joins on de.drug_concept_id = fct.drug_concept_id. That's a valid join path.",shihao,2026-09-09T17:56:34
+A006,true_positive,high,Column 'concept_id' does not exist in table 'drug_exposure'.,shihao,2026-09-09T17:56:51
+A007,true_positive,high,Column 'domain_id' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T17:57:49
+A008,true_positive,high,Column 'invalid_reason' does not exist in table 'person'.,shihao,2026-09-09T17:58:18
+A010,true_positive,high,Column 'invalid_reason' does not exist in table 'condition_occurrence'.,shihao,2026-09-09T17:59:00
+A011,true_positive,high,Table 'std_condition' does not exist in OMOP CDM 5.4 schema.,shihao,2026-09-09T17:59:29
+A012,false_positive,high,"standard_id isn't a column in any table, it's an alias defined inside the CTE, and the values behind it are concept_ids, from cr.concept_id_2 in one branch and s.concept_id in the other. Joining std.standard_id = ca.ancestor_concept_id is exactly the join the checker says you should be making. It's objecting to the label, not the value.",shihao,2026-09-09T18:00:21
+A013,true_positive,high,Column 'vocabulary_id_2' does not exist in table 'concept_relationship'.,shihao,2026-09-09T18:00:46
+A014,true_positive,high,Column 'concept_id' does not exist in table 'concept_relationship'.,shihao,2026-09-09T18:01:01
+A015,true_positive,high,Column 'state_province' does not exist in table 'location'.,shihao,2026-09-09T18:01:21
+A016,true_positive,high,Column 'descendantþconcept_id' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T18:01:31
+A017,true_positive,high,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.,shihao,2026-09-09T18:02:01
+A021,true_positive,high,"is correct, but still is very database specific",shihao,2026-09-09T18:04:06
+A022,true_positive,high,Column 'concept_synonym_name' does not exist in table 'concept'.,shihao,2026-09-09T18:04:29
+A023,true_positive,high,Column 'drug_concept_id' does not exist in table 'concept'.,shihao,2026-09-09T18:04:49
+A024,false_positive,high,"first_trimester joins concept on o.observation_concept_id with no domain predicate, the only domain_id = 'Condition' filter is in miscarriage_concepts, which feeds condition_occurrence.condition_concept_id, correct there. Real defect: that concept join lacks any domain/vocabulary/standard filter, but that is a missing-filter issue, not the stated domain mismatch.",shihao,2026-09-09T18:06:25
+A025,true_positive,high,Column 'condition_concept_id' does not exist in table 'concept'.,shihao,2026-09-09T18:06:41
+A026,true_positive,high,Column 'concept_id_2' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T18:07:11
+A027,true_positive,low,"Filtering on 'condition_type_concept_id' in WHERE clause. This column represents data provenance (EHR, claims, etc.), not clinical categories. For clinical filtering, use 'condition_concept_id' instead. Only use type_concept_id to understand where the data came from.",shihao,2026-09-09T18:08:01
+A028,true_positive,high,Column 'concept_id' does not exist in table 'condition_occurrence'.,shihao,2026-09-09T18:08:10
+A029,true_positive,high,Column 'dose_form_concept_id' does not exist in table 'drug_strength'.,shihao,2026-09-09T18:08:17
+A030,true_positive,high,Column 'descendant_concept_id' does not exist in table 'concept'.,shihao,2026-09-09T18:08:42
+A031,true_positive,high,"the flag is right that the query fails, and right that desc_3 doesn't exist, it's an undefined CTE reference, not a missing CDM table.",shihao,2026-09-09T18:09:54
+A032,true_positive,high,Column 'condition_concept_id' does not exist in table 'drug_exposure'.,shihao,2026-09-09T18:10:03
+A033,true_positive,high,Column 'conponent_name' does not exist in table 'concept'.,shihao,2026-09-09T18:10:12
+A035,true_positive,high,"real error, however is databa specific",shihao,2026-09-09T18:11:47
+A036,true_positive,high,Column 'condition_start_date' does not exist in table 'drug_exposure'.,shihao,2026-09-09T18:11:57
+A037,true_positive,high,Table 'ethnicity' does not exist in OMOP CDM 5.4 schema. Ethnicity is directly in table 'person',shihao,2026-09-09T18:12:40
+A038,false_positive,high,"It's a comparison against the four-character string NULL, which is an ordinary valid equality test , and the query does use IS NULL properly, twice, right there in the same predicates.",shihao,2026-09-09T18:13:40
+A039,true_positive,high,Table 'conios_relationship' does not exist in OMOP CDM 5.4 schema.,shihao,2026-09-09T18:13:50
+A041,true_positive,high,Column 'concentration_unit' does not exist in table 'drug_strength'.,shihao,2026-09-09T18:15:00
+A042,true_positive,high,"real error, databse specific",shihao,2026-09-09T18:15:53
+A043,true_positive,high,Column 'min_relationship_id' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T18:16:01
+A044,true_positive,high,Column 'residence_state' does not exist in table 'person'.,shihao,2026-09-09T18:16:24
+A045,true_positive,high,Column 'condition_occurrence_date' does not exist in table 'condition_occurrence'.,shihao,2026-09-09T18:16:49
+A046,true_positive,high,Column 'state' does not exist in table 'person'.,shihao,2026-09-09T18:17:02
+A047,true_positive,high,Table 'condition' does not exist in OMOP CDM 5.4 schema.,shihao,2026-09-09T18:17:22
+A051,true_positive,high,Column 'standard_concept' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T18:18:56
+A052,true_positive,high,Column 'location_state' does not exist in table 'person'.,shihao,2026-09-09T18:19:05
+A053,true_positive,high,Table 'drug1_mscar' does not exist in OMOP CDM 5.4 schema.,shihao,2026-09-09T18:19:13
+A054,true_positive,high,Column 'state_concept_id' does not exist in table 'person'.,shihao,2026-09-09T18:19:20
+A055,true_positive,high,"real error, but still, very specific to the database dialect",shihao,2026-09-09T18:19:50
+A056,true_positive,high,Column 'death_date' does not exist in table 'person'.,shihao,2026-09-09T18:19:57
+A059,true_positive,high,"real error, postgres specific",shihao,2026-09-09T18:20:50
+A060,true_positive,high,Column 'invalid_reason' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T18:20:59
+A061,true_positive,high,Column 'person_id_birth_date' does not exist in table 'condition_occurrence'.,shihao,2026-09-09T18:21:08
+A062,true_positive,high,Column 'concept_id_1' does not exist in table 'concept_ancestor'.,shihao,2026-09-09T18:21:17
+A063,true_positive,high,Column 'location_source_value' does not exist in table 'person'.,shihao,2026-09-09T18:21:24

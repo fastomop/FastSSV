@@ -1,0 +1,55 @@
+{
+  "date": "2026-09-02T02:12:15",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/run_study2.py --model gpt-4.1-azure --endpoint synthea-remote",
+  "inputs": {
+    "<repo>/studies/study2/gold_results_synthea_remote.json": "3b5dc10de7054c7d891d25f8e7fddc14d220d9c49d26d07002537c791037208f",
+    "<repo>/studies/study2/endpoint_meta_synthea_remote.json": "a09d2d4922678bfa81f8c31325ceb30c9c50cf7f9b20a68a71e6678118850f64"
+  },
+  "study": "S2_feedback",
+  "model": "gpt-4.1-azure",
+  "model_id": "gpt-4.1",
+  "base_url": "azure",
+  "arms": [
+    "A0",
+    "A1",
+    "A2",
+    "A3",
+    "A2e",
+    "A2E",
+    "A4"
+  ],
+  "max_rounds": 3,
+  "instances": [
+    "inst_1",
+    "inst_2",
+    "inst_3",
+    "inst_4",
+    "inst_5"
+  ],
+  "endpoint": "synthea-remote",
+  "statement_timeout_ms": 30000,
+  "seed": 20260901,
+  "system_prompt_sha256": "c95a153db07a966abc38841092aa14583e8aca2698ee3e7e4ac83973d2a5f4e9",
+  "ollama_num_ctx": null,
+  "ollama": null,
+  "reasoning_mode": "default",
+  "max_output_tokens": 4096,
+  "context_budget_tokens": 12288,
+  "report_cap": {
+    "findings": 15,
+    "chars": 4000
+  },
+  "schema_mode": "tables",
+  "mimic_api_optout_asserted": null,
+  "started": "2026-09-02T02:12:15",
+  "harness_sha256": "3c33d523b2693929f807aff8681fe25b0c60789a37c6dc023f1a6329dcf4a44f"
+}

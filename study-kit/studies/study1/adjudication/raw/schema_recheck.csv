@@ -1,0 +1,217 @@
+corpus,group,source,kind,object,claim,qualifier,message
+expert,P002,FeatureExtraction,column,concept.concept_class,holds,(none),Column 'concept_class' does not exist in table 'concept'.
+expert,P002,FeatureExtraction,column,concept.concept_class,holds,(none),Column 'concept_class' does not exist in table 'concept'.
+expert,P002,FeatureExtraction,column,concept.concept_class,holds,(none),Column 'concept_class' does not exist in table 'concept'.
+expert,P002,FeatureExtraction,column,concept.concept_class,holds,(none),Column 'concept_class' does not exist in table 'concept'.
+expert,P002,FeatureExtraction,column,concept.concept_class,holds,(none),Column 'concept_class' does not exist in table 'concept'.
+expert,P002,FeatureExtraction,column,concept.concept_class,holds,(none),Column 'concept_class' does not exist in table 'concept'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_parent,holds,results,Column 'subset_parent' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_parent,holds,results,Column 'subset_parent' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_parent,holds,results,Column 'subset_parent' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_parent,holds,results,Column 'subset_parent' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_definition_id,holds,results,Column 'subset_definition_id' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_definition_id,holds,results,Column 'subset_definition_id' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_definition_id,holds,results,Column 'subset_definition_id' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.subset_definition_id,holds,results,Column 'subset_definition_id' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,OhdsiReportGenerator,column,cohort_definition.cohort_name,holds,results,Column 'cohort_name' does not exist in table 'cohort_definition'.
+expert,P002,QueryLibrary,column,concept.concept_level,holds,cdm,Column 'concept_level' does not exist in table 'concept'.
+expert,P002,QueryLibrary,column,concept.concept_level,holds,cdm,Column 'concept_level' does not exist in table 'concept'.
+agent,A001,entry 1329,column,concept_ancestor.concept_id,holds,omop,Column 'concept_id' does not exist in table 'concept_ancestor'.
+agent,A001,entry 1526,column,concept_ancestor.concept_id,holds,omop,Column 'concept_id' does not exist in table 'concept_ancestor'.
+agent,A002,entry 1588,table,conceptά,holds,omop,Table 'conceptά' does not exist in OMOP CDM 5.4 schema.
+agent,A003,entry 11176,table,concept_concept,holds,(none),Table 'concept_concept' does not exist in OMOP CDM 5.4 schema.
+agent,A004,entry 11412,table,race_concept,holds,base,Table 'race_concept' does not exist in OMOP CDM 5.4 schema.
+agent,A006,entry 10819,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10826,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10829,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10834,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10848,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10893,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10906,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A006,entry 10908,column,drug_exposure.concept_id,holds,base,Column 'concept_id' does not exist in table 'drug_exposure'.
+agent,A007,entry 1411,column,concept_ancestor.domain_id,holds,omop,Column 'domain_id' does not exist in table 'concept_ancestor'.
+agent,A008,entry 11178,column,person.invalid_reason,holds,base,Column 'invalid_reason' does not exist in table 'person'.
+agent,A009,entry 6932,column,drug_strength.concentration_value,holds,(none),Column 'concentration_value' does not exist in table 'drug_strength'.
+agent,A010,entry 2129,column,condition_occurrence.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'condition_occurrence'.
+agent,A010,entry 2137,column,condition_occurrence.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'condition_occurrence'.
+agent,A010,entry 2164,column,condition_occurrence.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'condition_occurrence'.
+agent,A010,entry 2458,column,condition_occurrence.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'condition_occurrence'.
+agent,A010,entry 11097,column,condition_occurrence.invalid_reason,holds,base,Column 'invalid_reason' does not exist in table 'condition_occurrence'.
+agent,A010,entry 11178,column,condition_occurrence.invalid_reason,holds,base,Column 'invalid_reason' does not exist in table 'condition_occurrence'.
+agent,A011,entry 1160,table,std_condition,holds,(none),Table 'std_condition' does not exist in OMOP CDM 5.4 schema.
+agent,A013,entry 1693,column,concept_relationship.vocabulary_id_2,holds,omop,Column 'vocabulary_id_2' does not exist in table 'concept_relationship'.
+agent,A014,entry 1329,column,concept_relationship.concept_id,holds,omop,Column 'concept_id' does not exist in table 'concept_relationship'.
+agent,A015,entry 2183,column,location.state_province,holds,omop,Column 'state_province' does not exist in table 'location'.
+agent,A016,entry 2276,column,concept_ancestor.descendantþconcept_id,holds,omop,Column 'descendantþconcept_id' does not exist in table 'concept_ancestor'.
+agent,A017,entry 2971,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 3228,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 3506,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 4432,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 4436,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 5018,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 5132,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A017,entry 5685,column,condition_occurrence.condition_occurrence_start_date,holds,omop,Column 'condition_occurrence_start_date' does not exist in table 'condition_occurrence'.
+agent,A018,entry 10637,column,concept_synonym.concept_synonym,holds,base;cs,Column 'concept_synonym' does not exist in table 'concept_synonym'.
+agent,A022,entry 10307,column,concept.concept_synonym_name,holds,base,Column 'concept_synonym_name' does not exist in table 'concept'.
+agent,A022,entry 11092,column,concept.concept_synonym_name,holds,(none),Column 'concept_synonym_name' does not exist in table 'concept'.
+agent,A023,entry 1846,column,concept.drug_concept_id,holds,omop,Column 'drug_concept_id' does not exist in table 'concept'.
+agent,A023,entry 1895,column,concept.drug_concept_id,holds,omop,Column 'drug_concept_id' does not exist in table 'concept'.
+agent,A025,entry 11334,column,concept.condition_concept_id,holds,base,Column 'condition_concept_id' does not exist in table 'concept'.
+agent,A026,entry 1345,column,concept_ancestor.concept_id_2,holds,omop,Column 'concept_id_2' does not exist in table 'concept_ancestor'.
+agent,A026,entry 1695,column,concept_ancestor.concept_id_2,holds,omop,Column 'concept_id_2' does not exist in table 'concept_ancestor'.
+agent,A026,entry 1712,column,concept_ancestor.concept_id_2,holds,omop,Column 'concept_id_2' does not exist in table 'concept_ancestor'.
+agent,A026,entry 1720,column,concept_ancestor.concept_id_2,holds,omop,Column 'concept_id_2' does not exist in table 'concept_ancestor'.
+agent,A026,entry 6450,column,concept_ancestor.concept_id_2,holds,omop,Column 'concept_id_2' does not exist in table 'concept_ancestor'.
+agent,A028,entry 10690,column,condition_occurrence.concept_id,holds,base,Column 'concept_id' does not exist in table 'condition_occurrence'.
+agent,A028,entry 10759,column,condition_occurrence.concept_id,holds,base,Column 'concept_id' does not exist in table 'condition_occurrence'.
+agent,A028,entry 10762,column,condition_occurrence.concept_id,holds,base,Column 'concept_id' does not exist in table 'condition_occurrence'.
+agent,A029,entry 11252,column,drug_strength.dose_form_concept_id,holds,base,Column 'dose_form_concept_id' does not exist in table 'drug_strength'.
+agent,A029,entry 11585,column,drug_strength.dose_form_concept_id,holds,base,Column 'dose_form_concept_id' does not exist in table 'drug_strength'.
+agent,A030,entry 11004,column,concept.descendant_concept_id,holds,(none),Column 'descendant_concept_id' does not exist in table 'concept'.
+agent,A030,entry 11304,column,concept.descendant_concept_id,holds,base,Column 'descendant_concept_id' does not exist in table 'concept'.
+agent,A031,entry 1530,table,desc_3,holds,(none),Table 'desc_3' does not exist in OMOP CDM 5.4 schema.
+agent,A032,entry 4794,column,drug_exposure.condition_concept_id,holds,omop,Column 'condition_concept_id' does not exist in table 'drug_exposure'.
+agent,A033,entry 6979,column,concept.conponent_name,holds,omop,Column 'conponent_name' does not exist in table 'concept'.
+agent,A034,entry 1530,table,desc_2,holds,(none),Table 'desc_2' does not exist in OMOP CDM 5.4 schema.
+agent,A036,entry 4794,column,drug_exposure.condition_start_date,holds,omop,Column 'condition_start_date' does not exist in table 'drug_exposure'.
+agent,A037,entry 11347,table,ethnicity,holds,base,Table 'ethnicity' does not exist in OMOP CDM 5.4 schema.
+agent,A039,entry 2255,table,conios_relationship,holds,omop,Table 'conios_relationship' does not exist in OMOP CDM 5.4 schema.
+agent,A040,entry 1530,table,desc_1,holds,(none),Table 'desc_1' does not exist in OMOP CDM 5.4 schema.
+agent,A041,entry 6932,column,drug_strength.concentration_unit,holds,(none),Column 'concentration_unit' does not exist in table 'drug_strength'.
+agent,A043,entry 2112,column,concept_ancestor.min_relationship_id,holds,omop,Column 'min_relationship_id' does not exist in table 'concept_ancestor'.
+agent,A043,entry 2163,column,concept_ancestor.min_relationship_id,holds,omop,Column 'min_relationship_id' does not exist in table 'concept_ancestor'.
+agent,A044,entry 9514,column,person.residence_state,holds,base,Column 'residence_state' does not exist in table 'person'.
+agent,A045,entry 2997,column,condition_occurrence.condition_occurrence_date,holds,omop,Column 'condition_occurrence_date' does not exist in table 'condition_occurrence'.
+agent,A046,entry 9522,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 10592,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 10594,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 10595,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 10596,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 10599,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 10600,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 10601,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 10602,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 10604,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 10607,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 11176,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 11181,column,person.state,holds,(none),Column 'state' does not exist in table 'person'.
+agent,A046,entry 11192,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 11194,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 11195,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A046,entry 11216,column,person.state,holds,base,Column 'state' does not exist in table 'person'.
+agent,A047,entry 7652,table,condition,holds,(none),Table 'condition' does not exist in OMOP CDM 5.4 schema.
+agent,A049,entry 9862,table,drug_concept,holds,(none),Table 'drug_concept' does not exist in OMOP CDM 5.4 schema.
+agent,A050,entry 2220,column,concept_relationship.concept_idansen,holds,omop,Column 'concept_idansen' does not exist in table 'concept_relationship'.
+agent,A051,entry 1411,column,concept_ancestor.standard_concept,holds,omop,Column 'standard_concept' does not exist in table 'concept_ancestor'.
+agent,A052,entry 11223,column,person.location_state,holds,base,Column 'location_state' does not exist in table 'person'.
+agent,A053,entry 1902,table,drug1_mscar,holds,(none),Table 'drug1_mscar' does not exist in OMOP CDM 5.4 schema.
+agent,A054,entry 10595,column,person.state_concept_id,holds,(none),Column 'state_concept_id' does not exist in table 'person'.
+agent,A056,entry 11219,column,person.death_date,holds,base,Column 'death_date' does not exist in table 'person'.
+agent,A057,entry 7693,table,condition_ancestor,holds,(none),Table 'condition_ancestor' does not exist in OMOP CDM 5.4 schema.
+agent,A058,entry 2072,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 2076,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 2100,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 2107,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 2110,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 2112,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 2115,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 7074,column,drug_exposure.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A058,entry 11649,column,drug_exposure.invalid_reason,holds,base,Column 'invalid_reason' does not exist in table 'drug_exposure'.
+agent,A060,entry 2069,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2072,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2076,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2077,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2086,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2087,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2088,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2090,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2093,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2096,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2097,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2098,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2104,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2106,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2109,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2111,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2114,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2115,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2116,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2120,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2123,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2125,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2132,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2133,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2136,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2137,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2144,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2147,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2149,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2155,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2156,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2160,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2161,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2165,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2196,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2388,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A060,entry 2458,column,concept_ancestor.invalid_reason,holds,omop,Column 'invalid_reason' does not exist in table 'concept_ancestor'.
+agent,A061,entry 10617,column,condition_occurrence.person_id_birth_date,holds,base,Column 'person_id_birth_date' does not exist in table 'condition_occurrence'.
+agent,A062,entry 1345,column,concept_ancestor.concept_id_1,holds,omop,Column 'concept_id_1' does not exist in table 'concept_ancestor'.
+agent,A062,entry 1695,column,concept_ancestor.concept_id_1,holds,omop,Column 'concept_id_1' does not exist in table 'concept_ancestor'.
+agent,A062,entry 1712,column,concept_ancestor.concept_id_1,holds,omop,Column 'concept_id_1' does not exist in table 'concept_ancestor'.
+agent,A062,entry 1720,column,concept_ancestor.concept_id_1,holds,omop,Column 'concept_id_1' does not exist in table 'concept_ancestor'.
+agent,A062,entry 6450,column,concept_ancestor.concept_id_1,holds,omop,Column 'concept_id_1' does not exist in table 'concept_ancestor'.
+agent,A063,entry 10607,column,person.location_source_value,holds,base,Column 'location_source_value' does not exist in table 'person'.

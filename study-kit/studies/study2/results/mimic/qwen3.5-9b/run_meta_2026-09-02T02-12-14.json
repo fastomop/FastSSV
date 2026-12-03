@@ -1,0 +1,53 @@
+{
+  "date": "2026-09-02T02:12:14",
+  "git_commit": "9b1b8812e70c1cfa8cba3b77c71182c0b137e10d",
+  "git_describe": "study1",
+  "git_dirty": false,
+  "working_tree_diff_sha256": null,
+  "fastssv_version": "0.3.0",
+  "rule_count": 157,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.10",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "command": "studies/study2/run_study2.py --model qwen3.5-9b --endpoint mimic",
+  "inputs": {
+    "<repo>/studies/study2/gold_results_mimic.json": "98f76a0dd0c89fab160fbcd1908ca64c599da06d6fffce952767c2df727e6c2e",
+    "<repo>/studies/study2/endpoint_meta_mimic.json": "6e1bf2244388704b7a092072bef7a4e98cda34fb5299c08ec5161bbc7f4212cd"
+  },
+  "study": "S2_feedback",
+  "model": "qwen3.5-9b",
+  "model_id": "qwen3.5:9b",
+  "base_url": "http://DB_HOST:11434/v1",
+  "arms": [
+    "A0",
+    "A1",
+    "A2",
+    "A3",
+    "A2e",
+    "A2E",
+    "A4"
+  ],
+  "max_rounds": 3,
+  "instances": [],
+  "endpoint": "mimic",
+  "statement_timeout_ms": 60000,
+  "seed": 20260901,
+  "system_prompt_sha256": "c95a153db07a966abc38841092aa14583e8aca2698ee3e7e4ac83973d2a5f4e9",
+  "ollama_num_ctx": 16384,
+  "ollama": {
+    "host": "http://DB_HOST:11434",
+    "digest": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+    "version": "0.20.3"
+  },
+  "reasoning_mode": false,
+  "max_output_tokens": 4096,
+  "context_budget_tokens": 12288,
+  "report_cap": {
+    "findings": 15,
+    "chars": 4000
+  },
+  "schema_mode": "tables",
+  "mimic_api_optout_asserted": null,
+  "started": "2026-09-02T02:12:14",
+  "harness_sha256": "3c33d523b2693929f807aff8681fe25b0c60789a37c6dc023f1a6329dcf4a44f"
+}

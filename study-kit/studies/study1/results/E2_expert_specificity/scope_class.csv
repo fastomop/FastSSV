@@ -1,0 +1,5 @@
+metric,value
+total_violations,31639
+scope_class_violations,4085
+scope_class_share_pct,12.91
+top_tables,cohort_inclusion_result:1632; cohort_censor_stats:1104; cohort_inclusion_stats:544; study_cohorts:114; database_meta_data:30; target_settings:29; study_cohorts_set:25; case_settings:22; covariate_ref:21; time_to_event:18; false:15; tables:13; dechallenge_rechallenge:12; cohort_details:11; pregnancy:11

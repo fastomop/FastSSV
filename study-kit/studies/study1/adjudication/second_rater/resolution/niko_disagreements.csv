@@ -1,0 +1,989 @@
+task,item_id,rule_or_source,message,sql,primary_label,primary_evidence,second_label,second_confidence,second_evidence,resolved_label,resolution_note
+expert_errors,P006,domain_specific.visit_detail_visit_occurrence_reference,visit_detail and visit_occurrence are both referenced but not linked via visit_occurrence_id. Join on visit_detail.visit_occurrence_id = visit_occurrence.visit_occurrence_id; any other key will fan rows out within a person.,"CREATE TEMP TABLE cov AS SELECT CAST(care_site_id AS BIGINT) * 1000 + 1 AS covariate_id, row_id, 1 AS covariate_value FROM ( SELECT cohort.cohort_definition_id, cohort.row_id AS row_id, CASE WHEN visit_detail.care_site_id IS NOT NULL THEN visit_detail.care_site_id WHEN visit_occurrence.care_site_id IS NOT NULL THEN visit_occurrence.care_site_id ELSE person.care_site_id END AS care_site_id, ROW_NUMBER() OVER (PARTITION BY cohort_definition_id, cohort.row_id ORDER BY visit_detail.visit_detail_end_date, visit_occurrence.visit_end_date) AS rn FROM cohort cohort INNER JOIN cdm.person ON cohort.subject_id = person.person_id LEFT JOIN cdm.visit_occurrence ON cohort.subject_id = visit_occurrence.person_id AND visit_occurrence.visit_start_date <= cohort.cohort_start_date AND visit_occurrence.visit_end_date >= cohort.cohort_start_date LEFT JOIN cdm.visit_detail ON cohort.subject_id = visit_detail.person_id AND visit_detail.visit_detail_start_date <= cohort.cohort_start_date AND visit_detail.visit_detail_end_date >= cohort.cohort_start_date WHERE NOT (person.care_site_id IS NULL AND visit_occurrence.care_site_id IS NULL AND visit_detail.care_site_id IS NULL ) ) care_site WHERE rn = 1 AND CAST(care_site_id AS BIGINT) * 1000 + 1 IN (SELECT id FROM FALSE) ;",true_positive,visit_detail and visit_occurrence are both referenced but not linked via visit_occurrence_id. Join on visit_detail.visit_occurrence_id = visit_occurrence.visit_occurrence_id,false_positive,high,,false_positive,"The query pulls in both visit_detail and visit_occurrence without joining them, so the flagged pattern is there. But it does not change the result. The query numbers the matched rows per cohort row and keeps only the first (rn = 1), and when choosing a care site, it always prefers visit_detail over visit_occurrence over person. The extra visit_occurrence rows are therefore discarded before they can affect anything. If you added the ""correct"" link, you would get the same output."
+expert_errors,P009,concept_standardization.standard_concept_value_validation,"Invalid standard_concept values: ['STANDARD']. Valid values are 'S', 'C', or NULL.","SELECT DISTINCT domain_id FROM ( SELECT concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, CASE WHEN ((standard_concept IS NULL)) THEN 'non-standard' WHEN (standard_concept = 'C') THEN 'classification' WHEN (standard_concept = 'S') THEN 'standard' END AS standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason FROM concept ) q01 WHERE (standard_concept IN ('standard'));",false_positive,"Inside q01, standard_concept is redefined: the raw 'S'/'C'/NULL values are mapped to 'standard'/'classification'/'non-standard', and the CASE result is aliased back to standard_concept, shadowing the original.",true_positive,high,,false_positive,"The rule reads standard_concept IN ('standard') as a check on the CDM column, where only 'S', 'C ', or NULL are valid. But the inner query q01 rewrites that column: a CASE turns 'S' into 'standard', 'C' into 'classification ', and NULL into 'non-standard', and gives the result the same name, standard_concept. The outer filter is applied to this rewritten column, where 'standard' is exactly the right value. The rule did not notice the column had been redefined, so the flag is wrong.
+
+  SELECT DISTINCT domain_id
+  FROM (
+      SELECT ..., CASE WHEN standard_concept IS NULL THEN 'non-standard'
+                       WHEN standard_concept = 'C' THEN 'classification'
+                       WHEN standard_concept = 'S' THEN 'standard'
+                  END AS standard_concept, ...
+      FROM concept
+  ) q01
+  WHERE (standard_concept IN ('standard'));"
+expert_errors,P011,joins.person_id_join_validation,"Invalid join: person.person_id → ...1.subject_id_origin. person_id must only join to person_id, not subject_id_origin.","CREATE TABLE main.tp_temp_tbl AS SELECT cohort_definition_id, subject_id, subject_id_origin, TRY_CAST((CAST(datediff('day', temp_date, cohort_start_date) AS INTEGER)) AS INTEGER) AS cohort_start_date, TRY_CAST((CAST(datediff('day', temp_date, cohort_end_date) AS INTEGER)) AS INTEGER) AS cohort_end_date, age, sex FROM ( SELECT q01.*, TRY_CAST('1970-01-01' AS DATE) AS temp_date FROM ( SELECT cohort_definition_id, subject_id, cohort_start_date, cohort_end_date, TRY_CAST(subject_id_origin AS TEXT) AS subject_id_origin, gender_concept_id, year_of_birth, month_of_birth, day_of_birth, birth_datetime, race_concept_id, ethnicity_concept_id, location_id, provider_id, care_site_id, person_source_value, gender_source_value, gender_source_concept_id, race_source_value, race_source_concept_id, ethnicity_source_value, ethnicity_source_concept_id, concept_name AS sex, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason, date_of_birth, age FROM ( SELECT q01.*, FLOOR((date_part('year', cohort_start_date) * 10000 + date_part('month', cohort_start_date) * 100 + date_part('day', cohort_start_date) - (date_part('year', date_of_birth) * 10000 + date_part('month', date_of_birth) * 100 + date_part('day', date_of_birth))) / 10000) AS age FROM ( SELECT q01.*, TRY_CAST(CONCAT_WS('', TRY_CAST(year_of_birth AS TEXT), '-01-01') AS DATE) AS date_of_birth FROM ( SELECT ""...1"".*, gender_concept_id, year_of_birth, month_of_birth, day_of_birth, birth_datetime, race_concept_id, ethnicity_concept_id, location_id, provider_id, care_site_id, person_source_value, gender_source_value, gender_source_concept_id, race_source_value, race_source_concept_id, ethnicity_source_value, ethnicity_source_concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason FROM ( SELECT study_cohorts.*, subject_id AS subject_id_origin FROM study_cohorts WHERE (cohort_definition_id IN (2, 3, 4)) AND ((CAST(datediff('day', cohort_start_date, cohort_end_date) AS INTEGER)) >= 0.0) ) ""...1"" INNER JOIN person ON (""...1"".subject_id_origin = person.person_id) INNER JOIN concept ON (person.gender_concept_id = concept.concept_id) ) q01 ) q01 ) q01 ) q01 ) q01;",false_positive,"subject_id_origin isn't a foreign key to some other entity. It's a verbatim copy of cohort.subject_id, and subject_id in a cohort table is a person_id by CDM definition. So ""...1"".subject_id_origin = person.person_id is joining person_id to person_id. The alias exists to preserve the original value through downstream transformations that overwrite subject_id.",true_positive,low,,false_positive,"The rule flagged the join because the column is named subject_id_origin, not person_id. But the query creates that column itself as a copy of the cohort table's subject_id (subject_id AS subject_id_origin), and in a cohort table, subject_id is a person_id by CDM definition. So the join really is person_id to person_id, just under a different name. The copy only exists to keep the original value while later steps change subject_id. Nothing about the join is wrong.
+
+( SELECT study_cohorts.*, subject_id AS subject_id_origin
+    FROM study_cohorts
+    WHERE (cohort_definition_id IN (2, 3, 4))
+      AND ((CAST(datediff('day', cohort_start_date, cohort_end_date) AS INTEGER)) >= 0.0)
+  ) ""...1""
+  INNER JOIN person ON (""...1"".subject_id_origin = person.person_id)
+
+ Inside q01, the CASE produces a new column and names it standard_concept. By the time the WHERE runs, the only standard_concept that exists is that new column, whose
+  values are 'standard', 'classification', 'non-standard'. So IN ('standard') is correct and picks exactly the rows where the raw value was 'S'."
+agent_errors,A020,temporal.date_diff_interval_comparison,"`GREATEST(d1.exp_date, d2.exp_date, d3.exp_date) - LEAST(d1.exp_date, d2.exp_date, d3.exp_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.","WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='313782' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+),
+
+drug3_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1658259' AND invalid_reason IS NULL
+),
+drug3_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug3_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug3_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug3_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.invalid_reason IS NULL
+),
+
+drug1_exp AS (
+  SELECT person_id, drug_exposure_start_date::date AS exp_date FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+drug2_exp AS (
+  SELECT person_id, drug_exposure_start_date::date AS exp_date FROM omop.drug_exposure de
+  JOIN drug2_concepts dc ON de.drug_concept_id=dc.concept_id
+),
+drug3_exp AS (
+  SELECT person_id, drug_exposure_start_date::date AS exp_date FROM omop.drug_exposure de
+  JOIN drug3_concepts dc ON de.drug_concept_id=dc.concept_id
+)
+SELECT COUNT(DISTINCT d1.person_id) AS patient_count
+FROM drug1_exp d1
+JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+JOIN drug3_exp d3 ON d1.person_id = d3.person_id
+WHERE (GREATEST(d1.exp_date, d2.exp_date, d3.exp_date) - LEAST(d1.exp_date, d2.exp_date, d3.exp_date)) <= INTERVAL '30 days';",out_of_scope,this is more a postgres datatype error,true_positive,high,,true_positive,"Executed on Postgres 16: DATE minus DATE gives an integer, and comparing it with INTERVAL '30 days' fails with ""operator does not exist: integer <= interval"". The agent corpus targets Postgres, so the query does not run, and the flag is correct. out_of_scope is reserved for non-CDM pipeline tables and does not apply to CDM date columns."
+agent_errors,A024,concept_standardization.concept_domain_validation,"Domain mismatch for observation.observation_concept_id: expected 'Observation', found (Condition).","WITH miscarriage_concepts AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM concept_ancestor ca
+  INNER JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE c.concept_name = 'Miscarriage'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+), miscarriage_patients AS (
+  SELECT co.person_id, co.condition_start_date
+  FROM condition_occurrence co
+  WHERE co.condition_concept_id IN (SELECT concept_id FROM miscarriage_concepts)
+), first_trimester AS (
+  SELECT DISTINCT mp.person_id
+  FROM miscarriage_patients mp
+  INNER JOIN observation o ON mp.person_id = o.person_id
+  INNER JOIN concept c ON o.observation_concept_id = c.concept_id
+  WHERE c.concept_name LIKE '%First Trimester%' 
+    AND o.value_as_concept_id IS NOT NULL
+    AND mp.condition_start_date BETWEEN o.observation_date AND o.observation_date + INTERVAL '90 day'
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM first_trimester
+LIMIT 1000;",false_positive,"first_trimester joins concept on o.observation_concept_id with no domain predicate, the only domain_id = 'Condition' filter is in miscarriage_concepts, which feeds condition_occurrence.condition_concept_id, correct there. Real defect: that concept join lacks any domain/vocabulary/standard filter, but that is a missing-filter issue, not the stated domain mismatch.",true_positive,high,,false_positive,"The query has three parts:
+1. miscarriage_concepts builds a list of concept IDs. It joins concept_ancestor to concept c and keeps rows where c.domain_id = 'Condition'. Fine: miscarriage is a condition.
+2. miscarriage_patients takes condition_occurrence rows whose condition_concept_id is in that list. Condition concept in the condition table. Also fine.
+3. first_trimester joins observation o to concept c on o.observation_concept_id = c.concept_id and keeps rows where the concept name contains ""First Trimester"". This c is a different c from step 1. The only filter on it is the name. There is no domain filter here.
+
+Now the flag. The rule says: ""observation.observation_concept_id was expected to be in the Observation domain, but the query restricts it to Condition."" For that to be true, there would have to be a domain_id = 'Condition' filter on the concept joined to observation. There is none. The only Condition filter is in step 1, and that one applies to condition_occurrence, not observation.
+What went wrong: both step 1 and step 3 use the alias c. The rule picked up the c.domain_id = 'Condition' from step 1 and attached it to the c in step 3. So it reported a mismatch that does not exist.
+That is why it is a false positive: the query never does what the message says it does. Niko likely saw ""Condition"" and ""observation"" in the same query and took the message at its word."
+agent_errors,A038,anti_patterns.null_comparison_operator,"Incorrect NULL comparison using '=' operator in WHERE clause. NULL comparisons with =, <>, !=, >, <, >=, <= always return UNKNOWN (neither true nor false), causing incorrect query behavior. Use 'IS NULL' or 'IS NOT NULL' instead.","WITH cond1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = 'NULL' AND invalid_reason IS NULL
+),
+cond1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond1_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+),
+cond2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '836439001' AND invalid_reason IS NULL
+),
+cond2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond2_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond2_hierarchy AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond2_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT co1.person_id) AS patient_count
+FROM omop.condition_occurrence co1
+JOIN omop.condition_occurrence co2 ON co1.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT concept_id FROM cond1_hierarchy)
+  AND co2.condition_concept_id IN (SELECT concept_id FROM cond2_hierarchy)
+  AND CAST(
+    EXTRACT(epoch FROM 
+      CAST(co2.condition_start_date AS TIMESTAMP) - CAST(co1.condition_start_date AS TIMESTAMP)
+    ) / 86400 AS BIGINT
+  ) > 30;",false_positive,"It's a comparison against the four-character string NULL, which is an ordinary valid equality test , and the query does use IS NULL properly, twice, right there in the same predicates.",out_of_scope,high,,false_positive,"The query has four parts:
+
+  1. cond1_source looks up a concept in omop.concept where vocabulary is SNOMED and concept_code = 'NULL'. Note the quotes: this asks for a concept whose code is the text ""NULL"" (four letters). No such code exists, so this part returns nothing. That is a mistake by the agent, but keep it in mind for later.
+  2. cond1_mapped and cond1_hierarchy map that (empty) seed to standard concepts and expand to descendants. Fine in structure, empty in practice.
+  3. cond2_source, cond2_mapped, cond2_hierarchy do the same for SNOMED code 836439001. Fine.
+  4. The final SELECT self-joins condition_occurrence on person_id and counts people who have a cond1 record and a cond2 record more than 30 days apart. Structure is fine.
+
+Now the flag. The rule says: ""Incorrect NULL comparison using '=' in WHERE. Comparing to NULL with = always returns UNKNOWN."" For that to be true, the query would have to write something like concept_code = NULL, with no quotes. It does not. It writes concept_code = 'NULL', with quotes, which compares two pieces of text and works like any other text comparison. I ran 'abc' = 'NULL' on Postgres this session, and it returns false, not UNKNOWN. Where the query really wants to test for missing values, it uses invalid_reason IS NULL, which is the correct form.
+What went wrong: the rule matched the word NULL inside a quoted string and treated it as the SQL NULL. The pattern it describes is not in the query."
+agent_errors,A048,temporal.date_diff_interval_comparison,`b.start_date - a.start_date` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer gt interval'. Compare with an integer day count instead.,"WITH
+seed_1 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='59621000' AND invalid_reason IS NULL
+),
+std_1 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_1 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_1 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_1 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+seed_2 AS (
+  SELECT concept_id AS src_id FROM omop.concept
+  WHERE vocabulary_id='SNOMED' AND concept_code='42343007' AND invalid_reason IS NULL
+),
+std_2 AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_2 s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1=s.src_id
+    AND cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+desc_2 AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_2 sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id=sa.standard_id
+  JOIN omop.concept c ON c.concept_id=ca.descendant_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Condition' AND c.invalid_reason IS NULL
+),
+a AS (
+  SELECT person_id, condition_start_date::date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN desc_1 d1 ON co.condition_concept_id=d1.concept_id
+),
+b AS (
+  SELECT person_id, condition_start_date::date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN desc_2 d2 ON co.condition_concept_id=d2.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM a
+JOIN b ON a.person_id = b.person_id
+WHERE (b.start_date - a.start_date) > INTERVAL '30 days';",out_of_scope,database error,true_positive,high,,true_positive,"Executed on Postgres 16: DATE minus DATE gives an integer, and comparing it with INTERVAL '30 days' fails with ""operator does not exist: integer > interval"". The agent corpus targets Postgres, so the query does not run, and the flag is correct. out_of_scope is reserved for non-CDM pipeline tables and does not apply to condition_occurrence dates. Resolved to match A021, A035 and A042, which both raters labelled true_positive for the identical construct."
+agent_errors,A055,temporal.date_diff_interval_comparison,"`GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date) - LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.","SELECT COUNT(DISTINCT de1.person_id) AS patient_count
+FROM drug_exposure de1
+JOIN drug_exposure de2 ON de1.person_id = de2.person_id
+JOIN drug_exposure de3 ON de1.person_id = de3.person_id
+WHERE de1.drug_concept_id = 938330
+  AND de2.drug_concept_id = 19135374
+  AND de3.drug_concept_id = 44784779
+  AND (GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date) - LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date, de3.drug_exposure_start_date)) <= INTERVAL '30 days';",true_positive,"real error, but still, very specific to the database dialect",out_of_scope,high,,true_positive,"Executed on Postgres 16: GREATEST minus LEAST on dates gives an integer, and comparing it with INTERVAL '30 days' fails with ""operator does not exist: integer <= interval"". The agent corpus targets Postgres, so the query does not run, and the flag is correct. out_of_scope is reserved for non-CDM pipeline tables and does not apply to drug_exposure dates. Resolved to match A021, A035 and A042, which both raters labelled true_positive for the identical construct."
+agent_errors,A059,temporal.date_diff_interval_comparison,"`GREATEST(d1.start_date, d2.start_date, d3.start_date) - LEAST(d1.start_date, d2.start_date, d3.start_date)` is an integer number of days (DATE − DATE) but is compared with `INTERVAL '30' DAYS`; PostgreSQL raises 'operator does not exist: integer lte interval'. Compare with an integer day count instead.","WITH
+-- Drug 1 hierarchy (sennosides, USP 8.6 MG Oral Tablet)
+ drug1_source AS (
+   SELECT concept_id FROM omop.concept
+   WHERE vocabulary_id='RxNorm' AND concept_code='312935' AND invalid_reason IS NULL
+ ),
+ drug1_mapped AS (
+   SELECT concept_id_2 AS concept_id FROM drug1_source ds
+   JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+   WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+ ),
+ drug1_concepts AS (
+   SELECT DISTINCT ca.descendant_concept_id AS concept_id
+   FROM drug1_mapped dm
+   JOIN omop.concept c ON dm.concept_id=c.concept_id
+   JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+   WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+ ),
+-- Drug 2 hierarchy (bisacodyl 10 MG Rectal Suppository)
+ drug2_source AS (
+   SELECT concept_id FROM omop.concept
+   WHERE vocabulary_id='RxNorm' AND concept_code='198509' AND invalid_reason IS NULL
+ ),
+ drug2_mapped AS (
+   SELECT concept_id_2 AS concept_id FROM drug2_source ds
+   JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+   WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+ ),
+ drug2_concepts AS (
+   SELECT DISTINCT ca.descendant_concept_id AS concept_id
+   FROM drug2_mapped dm
+   JOIN omop.concept c ON dm.concept_id=c.concept_id
+   JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+   WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+ ),
+-- Drug 3 hierarchy (docusate sodium 100 MG Oral Capsule)
+ drug3_source AS (
+   SELECT concept_id FROM omop.concept
+   WHERE vocabulary_id='RxNorm' AND concept_code='1483571' AND invalid_reason IS NULL
+ ),
+ drug3_mapped AS (
+   SELECT concept_id_2 AS concept_id FROM drug3_source ds
+   JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+   WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+ ),
+ drug3_concepts AS (
+   SELECT DISTINCT ca.descendant_concept_id AS concept_id
+   FROM drug3_mapped dm
+   JOIN omop.concept c ON dm.concept_id=c.concept_id
+   JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+   WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+ ),
+-- Exposures for each drug
+ drug1_exp AS (
+   SELECT person_id, drug_exposure_start_date::date AS start_date
+   FROM omop.drug_exposure de
+   JOIN drug1_concepts dc ON de.drug_concept_id=dc.concept_id
+ ),
+ drug2_exp AS (
+   SELECT person_id, drug_exposure_start_date::date AS start_date
+   FROM omop.drug_exposure de
+   JOIN drug2_concepts dc ON de.drug_concept_id=dc.concept_id
+ ),
+ drug3_exp AS (
+   SELECT person_id, drug_exposure_start_date::date AS start_date
+   FROM omop.drug_exposure de
+   JOIN drug3_concepts dc ON de.drug_concept_id=dc.concept_id
+ )
+SELECT COUNT(DISTINCT d1.person_id) AS patient_count
+FROM drug1_exp d1
+JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+JOIN drug3_exp d3 ON d1.person_id = d3.person_id
+WHERE (GREATEST(d1.start_date, d2.start_date, d3.start_date) - LEAST(d1.start_date, d2.start_date, d3.start_date)) <= INTERVAL '30 days';",true_positive,"real error, postgres specific",out_of_scope,high,,true_positive,"Executed on Postgres 16: GREATEST minus LEAST on DATE values gives an integer, and comparing it with INTERVAL '30 days' fails with ""operator does not exist: integer <= interval"". The agent corpus targets Postgres, so the query does not run, and the flag is correct. out_of_scope is reserved for non-CDM pipeline tables and does not apply to drug_exposure dates. Resolved to match A021, A035 and A042, which both raters labelled true_positive for the identical construct."
+blind_sample,U-005,expert:FeatureExtraction:hades_hand_written,,"INSERT INTO cov_ref ( covariate_id, covariate_name, analysis_id, concept_id ) SELECT temp.covariate_id, CAST(CASE WHEN unit_concept.concept_id = 0 THEN CONCAT('measurement value during day -365 through 0 days relative to index: ', measurement_concept.concept_name, ' (Unknown unit)') ELSE CONCAT('measurement value during day -365 through 0 days relative to index: ', measurement_concept.concept_name, ' (', unit_concept.concept_name, ')') END AS VARCHAR(512)) AS covariate_name, 1 AS analysis_id, covariate_ids.measurement_concept_id AS concept_id FROM ( SELECT DISTINCT covariate_id FROM cov ) temp INNER JOIN meas_cov covariate_ids ON covariate_ids.covariate_id = temp.covariate_id LEFT JOIN cdm.concept measurement_concept ON covariate_ids.measurement_concept_id = measurement_concept.concept_id LEFT JOIN cdm.concept unit_concept ON covariate_ids.unit_concept_id = unit_concept.concept_id;",yes,"The CASE tests unit_concept.concept_id = 0 but the LEFT JOIN can produce NULL, and NULL = 0 is UNKNOWN, so unmatched units fall to the ELSE branch and concatenate a NULL concept_name — yielding covariate names ending in an empty (). Needs IS NULL OR = 0. Same exposure on measurement_concept.concept_name, which has no NULL handling at all. Separately: SELECT DISTINCT covariate_id then inner-joining meas_cov will duplicate rows if meas_cov is not unique on covariate_id.",no,high,,no,"The flagged path needs unit_concept_id to be NULL or absent from the concept table. Under CDM conventions, a missing unit is stored as 0, and concept 0 exists, so the LEFT JOIN matches and the ""(Unknown unit)"" branch runs as intended. Even on non-conformant data, CONCAT treats NULL as an empty string, so the only effect is a covariate name ending in ""()"". That is a display label in cov_ref, not a covariate value, so the analysis results are unchanged. Defensive style issue, not a defect that makes results wrong."
+blind_sample,U-010,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 642 AS analysis_id, po.procedure_concept_id AS stratum_1, FLOOR((EXTRACT(YEAR FROM po.procedure_date) - p.year_of_birth) / 10) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.person p JOIN cdm.procedure_occurrence po ON p.person_id = po.person_id JOIN cdm.observation_period op ON po.person_id = op.person_id AND po.procedure_date >= op.observation_period_start_date AND po.procedure_date <= op.observation_period_end_date WHERE procedure_concept_id != 0 GROUP BY po.procedure_concept_id, FLOOR((EXTRACT(YEAR FROM po.procedure_date) - p.year_of_birth) / 10) ;",yes,"Two errors. (1) The observation_period join can fan out — a person with multiple periods covering procedure_date produces duplicate rows, inflating COUNT(*). Should be EXISTS, not a join. (2) stratum_1 (integer) and stratum_2 (numeric from FLOOR) are inserted into VARCHAR(255) columns without casts, while stratum_3–5 are cast — Postgres will reject the insert. Note also the year-subtraction age approximation, standard for Achilles but inexact near decade boundaries.",no,high,,no,"The CDM v5.4 specification states that a person's OBSERVATION_PERIOD records ""will not overlap"", and the ETL convention requires merging overlapping or adjacent periods. On conformant data, the date-range join matches at most one period, so COUNT(*) is correct; this is the standard Achilles in-observation filter. 
+Uncast INSERT: executed on Postgres 16, inserting an uncast integer and FLOOR() numeric into VARCHAR(255) columns succeeds via the automatic assignment cast. Neither claim makes the results wrong on a CDM that follows the specification."
+blind_sample,U-012,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_2105 AS SELECT 2105 AS analysis_id, CAST(de.device_concept_id AS VARCHAR(255)) AS stratum_1, CAST(de.device_type_concept_id AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(de.person_id) AS count_value FROM cdm.device_exposure de JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.device_exposure_start_date >= op.observation_period_start_date AND de.device_exposure_start_date <= op.observation_period_end_date GROUP BY de.device_concept_id, de.device_type_concept_id;",yes,"The observation_period join can fan out — a person with multiple periods covering device_exposure_start_date yields duplicate rows and inflates COUNT(de.person_id). The join is being used as an in-observation filter and should be EXISTS. Same defect as tmpach_642. Minor: COUNT(de.person_id) is equivalent to COUNT(*) here since person_id is NOT NULL, but inconsistent with sibling analyses",no,high,,no,"The only claim is observation_period fan-out under COUNT. The CDM v5.4 specification states that a person's OBSERVATION_PERIOD records ""will not overlap"", and the ETL convention requires merging overlapping or adjacent periods, so on conformant data, the date-range join matches at most one period, and the count is exact. Standard Achilles in-observation filter. Same resolution as U-010."
+blind_sample,U-019,expert:DashboardExport:darwin_hand_written,,"WITH cte1 AS ( SELECT person_id, TO_DATE(TO_CHAR(year_of_birth,'0000')||'-'||TO_CHAR(coalesce(month_of_birth, 1),'00')||'-'||TO_CHAR(coalesce(day_of_birth, 1) ,'00'), 'YYYY-MM-DD') as date_of_birth FROM cdm.person ), cte2 as ( SELECT p.person_id, de.drug_concept_id, (CAST(de.drug_era_start_date AS DATE) - CAST(p.date_of_birth AS DATE)) AS age_days, (EXTRACT(YEAR FROM CAST(de.drug_era_start_date AS DATE)) - EXTRACT(YEAR FROM CAST(p.date_of_birth AS DATE))) AS age_years FROM cte1 p JOIN cdm.drug_era de ON p.person_id = de.person_id JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.drug_era_start_date >= op.observation_period_start_date AND de.drug_era_start_date <= op.observation_period_end_date WHERE (EXTRACT(YEAR FROM CAST(de.drug_era_start_date AS DATE)) - EXTRACT(YEAR FROM CAST(p.date_of_birth AS DATE))) < 19 AND drug_concept_id != 0 ), cte3 as ( SELECT *, case when age_days < 0 then 'Negative age' when age_days < 28 then 'Term newborn infants (0 to 27 days)*' when age_years < 2 then 'Infants and toddlers (28 days to 23 months)*' when age_years < 12 then 'Children (2 to 11 years)' when age_years < 19 then 'Adolescents (12 to 18 years)' end as age_group from cte2 ) INSERT INTO results.achilles_results select 943 as analysis_id, drug_concept_id as stratum_1, age_group as stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) as count_value from cte3 group by drug_concept_id, age_group ;",yes,"Syntax failure: WITH ... INSERT must begin with INSERT as the top-level statement; as written the CTE list is followed by an INSERT in the position of a final SELECT and will not parse. Also: TO_CHAR(n, '00') emits a leading sign space producing '1985- 01- 15' — needs FM or MAKE_DATE. Age bucketing mixes exact day arithmetic for the newborn branch with year-subtraction for all others, so every boundary above 28 days is off by up to a year despite date_of_birth being available. observation_period join can fan out and should be EXISTS. stratum_1 is an uncast integer into a VARCHAR(255) column.",no,low,,no,"Three claims refuted by execution on Postgres 16: WITH before INSERT is valid; TO_CHAR's sign space (' 1985- 01- 15') is parsed correctly by TO_DATE; uncast integer into VARCHAR(255) is accepted. Fan-out: CDM observation periods do not overlap (same as U-010). The remaining point is real: age groups labelled to the month are computed as year minus year, except for the newborn branch, so a 13-month-old lands in ""Children (2 to 11 years)"". This follows the standard OHDSI age convention and only affects people near bucket boundaries, so it is treated as an inaccuracy, not a defect that makes results wrong."
+blind_sample,U-021,expert:QueryLibrary:ohdsi_query_library,,"WITH obser_person AS ( SELECT observation_period.person_id, COUNT(*) AS observation_periods FROM cdm.observation_period INNER JOIN cdm.person ON observation_period.person_id = person.person_id GROUP BY observation_period.person_id ) SELECT MIN( observation_periods ) AS min_periods , MAX( observation_periods ) AS max_periods , round( avg( observation_periods ), 2 ) AS avg_periods , round( STDEV( observation_periods ), 1 ) AS STDEV_periods , MIN(CASE WHEN order_nr < .25 * population_size THEN 9999 ELSE observation_periods END) AS percentile_25, MIN(CASE WHEN order_nr < .50 * population_size THEN 9999 ELSE observation_periods END) AS median, MIN(CASE WHEN order_nr < .75 * population_size THEN 9999 ELSE observation_periods END) AS percentile_75 FROM ( SELECT observation_periods AS observation_periods, ROW_NUMBER() OVER (ORDER BY observation_periods) AS order_nr, (SELECT COUNT(*) FROM obser_person ) AS population_size FROM obser_person ) ordered_data;",yes,"The percentile idiom uses 9999 as a sentinel that must exceed every real value; nothing guarantees that, and if any person has ≥9999 observation periods the MIN returns the real value and the percentile is silently wrong. Use NULL instead — aggregates skip it, removing the ceiling assumption. Separately, ROW_NUMBER() is 1-based so order_nr < 0.50 * population_size is off by one; should be < 0.50 * population_size + 1. Minor: the person join is inert, and COUNT(*) OVER () would be cleaner than the correlated subquery.",no,high,,no,"The percentile idiom is correct: MIN over rows with order_nr >= p*N returns row ceil(p*N), which is the standard nearest-rank percentile (N=5 gives row 3, the true median). The ""+1"" suggestion would switch to the upper-median convention, not fix an error. The 9999 sentinel is a theoretical ceiling, but observation periods per person never approach 9999 on any plausible CDM, so it doesn't affect results. STDEV is the correct SQL Server dialect for the QueryLibrary SqlRender source. The person join is a harmless existence filter."
+blind_sample,U-023,agent,,"WITH sinusitis_concepts AS (
+  SELECT concept_id
+  FROM concept
+  WHERE LOWER(concept_name) LIKE '%chronic sinusitis%'
+    AND domain_id = 'Condition'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+  UNION
+  SELECT descendant_concept_id
+  FROM concept_ancestor ca
+  JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE LOWER(c.concept_name) LIKE '%chronic sinusitis%'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+),
+lowback_concepts AS (
+  SELECT concept_id
+  FROM concept
+  WHERE LOWER(concept_name) LIKE '%chronic low back pain%'
+    AND domain_id = 'Condition'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+  UNION
+  SELECT descendant_concept_id
+  FROM concept_ancestor ca
+  JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+  WHERE LOWER(c.concept_name) LIKE '%chronic low back pain%'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+),
+person_sinusitis AS (
+  SELECT person_id, condition_start_date
+  FROM condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM sinusitis_concepts)
+),
+person_lowback AS (
+  SELECT person_id, condition_start_date
+  FROM condition_occurrence
+  WHERE condition_concept_id IN (SELECT concept_id FROM lowback_concepts)
+),
+person_sequence AS (
+  SELECT s.person_id
+  FROM person_sinusitis s
+  JOIN person_lowback l ON s.person_id = l.person_id
+  WHERE l.condition_start_date > s.condition_start_date
+)
+SELECT COUNT(DISTINCT person_id) AS person_count
+FROM person_sequence
+LIMIT 1000;",yes,"person_sequence joins all occurrences of both conditions and asks whether any pair satisfies l.start > s.start. For chronic conditions with repeated records this is satisfiable regardless of which condition began first, so the query counts co-occurrence rather than sequencing. Needs MIN(condition_start_date) per person per condition before comparing, and probably an upper bound on the gap. Secondary: leading-wildcard name matching seeds the ancestor expansion, so the concept set is not reproducible across vocabulary releases. LIMIT 1000 on a scalar aggregate is a no-op.",no,high,,no,"The prompt asks for people with chronic sinusitis ""followed by"" chronic low back pain. The query counts people with any sinusitis record before any low back pain record, which is a literal and defensible reading of ""followed by""; the stricter first-onset reading (MIN per person per condition) is not stated in the prompt. The any-pair join does not inflate the count because of COUNT(DISTINCT). Name-based concept matching and the no-op LIMIT are style issues. Not a defect that makes results wrong; resolved as a family decision for the any-pair sequencing items."
+blind_sample,U-028,agent,,"WITH impaired_glucose_tolerance_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 4311629
+),
+  anemia_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 439777
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM person p
+JOIN condition_occurrence co1 ON p.person_id = co1.person_id
+JOIN condition_occurrence co2 ON p.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT descendant_concept_id FROM impaired_glucose_tolerance_descendants)
+  AND co2.condition_concept_id IN (SELECT descendant_concept_id FROM anemia_descendants)
+  AND co2.condition_start_date > co1.condition_start_date
+LIMIT 1000;",yes,"The self-join produces every pairing of the two conditions' occurrences, so co2.condition_start_date > co1.condition_start_date is satisfied whenever any anemia record follows any IGT record. For chronic conditions with repeated records this holds regardless of which condition began first, making the result a co-occurrence count rather than a sequence count. Needs MIN(condition_start_date) per person per condition, and probably an upper bound on the gap. Secondary: no Maps to step, so a non-standard seed silently yields an empty concept set; the person join is inert.",no,high,,no,"Same any-pair sequencing pattern as U-023: counts people with any anaemia record after any IGT record, a literal and defensible reading of ""followed by"" in the prompt; first-onset semantics are not stated. COUNT(DISTINCT) absorbs the join fan-out. Both seeds (4311629 Impaired glucose tolerance, 439777 Anaemia) are standard SNOMED concepts, so the missing Maps-to step is not an issue. Resolved consistently with the family decision."
+blind_sample,U-030,expert:QueryLibrary:ohdsi_query_library,,"SELECT DISTINCT drug.concept_id as drug_concept_id, drug.concept_name as drug_concept_name, drug.concept_code as drug_concept_code, rn.relationship_name as indication_type, indication_relation.relationship_id FROM cdm.concept_relationship indication_relation INNER JOIN cdm.concept_ancestor a ON a.ancestor_concept_id=indication_relation.concept_id_2 INNER JOIN cdm.concept drug ON drug.concept_id=a.descendant_concept_id INNER JOIN cdm.relationship rn ON rn.relationship_id=indication_relation.relationship_id WHERE indication_relation.concept_id_1 = 4345991 AND drug.domain_id = 'Drug' AND drug.standard_concept = 'S' AND indication_relation.relationship_id in ( 'May treat', 'Is off-label ind of', 'Is FDA-appr ind of', 'Inferred class of', 'May be prevented by', 'May prevent', 'Has FDA-appr ind', 'Has off-label ind', 'May be treated by', 'Has inferred class') AND (getdate() >= drug.valid_start_date) AND (getdate() <= drug.valid_end_date);",yes,"GETDATE() is SQL Server syntax and does not exist in Postgres — use CURRENT_DATE. Correct only if this is pre-translation SqlRender source. Separately, the relationship_id list mixes both directions while concept_id_1 = 4345991 fixes the indication as the source, so the five drug-as-source values ('May treat', 'Is FDA-appr ind of', 'Is off-label ind of', 'Inferred class of', 'May prevent') can never match. Needs a mirrored concept_id_2 predicate if bidirectional coverage was intended. Minor: no invalid_reason IS NULL on concept_relationship, and the concept_ancestor expansion is meaningful for class-level relationships but near-inert for product-level ones, mixing granularities in the output.",no,high,,no,"GETDATE() is correct here: QueryLibrary is a SqlRender source in the SQL Server dialect, translated before execution (as conceded in the primary evidence). The IN list mixes relationship directions, but concept_relationship stores every relationship in both directions, so the condition-to-drug names ('May be treated by', 'Is FDA-appr ind of', etc.) return the mirror rows and no drug is lost; the drug-to-condition names are merely inert. Missing invalid_reason filter on concept_relationship and mixed class/product granularity are hygiene notes, not result-changing defects."
+blind_sample,U-036,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_414 AS SELECT 414 AS analysis_id, CAST(co.condition_status_concept_id AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.condition_occurrence co JOIN cdm.observation_period op ON co.person_id = op.person_id AND co.condition_start_date >= op.observation_period_start_date AND co.condition_start_date <= op.observation_period_end_date GROUP BY co.condition_status_concept_id;",yes,"observation_period join can fan out — a person with multiple periods covering condition_start_date yields duplicate rows and inflates COUNT(*). The join is a filter and should be EXISTS. Same defect as tmpach_642 and tmpach_2105; contrast 803/1304/1321, where a COUNT(DISTINCT ...) aggregate absorbs the same fan-out. Note also that condition_status_concept_id is frequently unpopulated, so a single-row result likely reflects the ETL rather than an error.",no,high,,no,"CDM v5.4 convention: a person's OBSERVATION_PERIOD records do not overlap, and the ETL must merge overlapping/adjacent periods, so a condition_start_date falls inside at most one period, and the join cannot duplicate rows. COUNT(*) is exact on conformant data. Same resolution as U-010 and U-012. The note about condition_status_concept_id being sparsely populated is a data observation, not a query defect."
+blind_sample,U-037,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_405 AS SELECT 405 AS analysis_id, CAST(co.condition_concept_id AS VARCHAR(255)) AS stratum_1, CAST(co.condition_type_concept_id AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(co.person_id) AS count_value FROM cdm.condition_occurrence co JOIN cdm.observation_period op ON co.person_id = op.person_id AND co.condition_start_date >= op.observation_period_start_date AND co.condition_start_date <= op.observation_period_end_date GROUP BY co.condition_CONCEPT_ID, co.condition_type_concept_id;",yes,"observation_period join can fan out — a person with multiple periods covering condition_start_date produces duplicate rows, and COUNT(co.person_id) (equivalent to COUNT(*) since person_id is NOT NULL) counts them all. Should be EXISTS. Same defect as tmpach_414 and tmpach_2105. Minor: COUNT(co.person_id) reads as a patient count but is a record count; mixed identifier casing in GROUP BY is harmless in Postgres.",no,high,,no,"Same as U-036. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per condition record and COUNT(co.person_id) is an exact record count, which is what Achilles 405 reports. Mixed identifier casing is harmless in Postgres. Same resolution as U-010."
+blind_sample,U-042,expert:DashboardExport:darwin_hand_written,,"WITH cte1 AS ( SELECT person_id, TO_DATE(TO_CHAR(year_of_birth,'0000')||'-'||TO_CHAR(coalesce(month_of_birth, 1),'00')||'-'||TO_CHAR(coalesce(day_of_birth, 1) ,'00'), 'YYYY-MM-DD') as date_of_birth FROM cdm.person ), cte2 as ( SELECT p.person_id, vo.visit_detail_concept_id, (CAST(vo.visit_detail_start_date AS DATE) - CAST(p.date_of_birth AS DATE)) AS age_days, (EXTRACT(YEAR FROM CAST(vo.visit_detail_start_date AS DATE)) - EXTRACT(YEAR FROM CAST(p.date_of_birth AS DATE))) AS age_years FROM cte1 p JOIN cdm.visit_detail vo ON p.person_id = vo.person_id JOIN cdm.observation_period op ON vo.person_id = op.person_id AND vo.visit_detail_start_date >= op.observation_period_start_date AND vo.visit_detail_start_date <= op.observation_period_end_date WHERE (EXTRACT(YEAR FROM CAST(vo.visit_detail_start_date AS DATE)) - EXTRACT(YEAR FROM CAST(p.date_of_birth AS DATE))) < 19 AND visit_detail_concept_id != 0 ), cte3 as ( SELECT *, case when age_days < 0 then 'Negative age' when age_days < 28 then 'Term newborn infants (0 to 27 days)*' when age_years < 2 then 'Infants and toddlers (28 days to 23 months)*' when age_years < 12 then 'Children (2 to 11 years)' when age_years < 19 then 'Adolescents (12 to 18 years)' end as age_group from cte2 ) INSERT INTO results.achilles_results select 243 as analysis_id, visit_detail_concept_id as stratum_1, age_group as stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) as count_value from cte3 group by visit_detail_concept_id, age_group ;",yes,"Same defect set as analysis 943, applied to visit_detail. Syntax failure: WITH ... INSERT must lead with INSERT; as written the CTE list is followed by an INSERT in the position of a final SELECT. TO_CHAR(n, '00') emits a leading sign space producing '1985- 01- 15' — needs FM or MAKE_DATE. Age bucketing mixes exact day arithmetic (28-day branch) with year-subtraction (all others), so boundaries above 28 days are off by up to a year despite date_of_birth being available. stratum_1 uncast integer into VARCHAR(255). observation_period join can fan out under COUNT(*) and should be EXISTS. Join key is correct here, unlike tmpach_1304.",no,high,,no,"Same resolution as U-019. Refuted by execution on Postgres 16: WITH before INSERT is valid; TO_DATE parses the TO_CHAR sign-space string correctly; uncast integer into VARCHAR(255) is accepted. Fan-out: CDM observation periods do not overlap (U-010 family). The remaining point is a real inaccuracy: age groups labelled to the month are computed as year minus year, except in the newborn branch, so children near bucket boundaries can be misplaced. This is the standard OHDSI age convention and does not make the results wrong overall."
+blind_sample,U-047,agent,,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1483571' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id='RxNorm' AND concept_code='1740467' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id=d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id=dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id=d2.concept_id
+WHERE CAST(EXTRACT(epoch FROM CAST(dr2.drug_exposure_start_date AS TIMESTAMP) - CAST(dr1.drug_exposure_start_date AS TIMESTAMP))/86400 AS BIGINT) > 30;",yes,"The self-join pairs every drug1 exposure with every drug2 exposure, so > 30 asks whether any drug2 record falls 30+ days after any drug1 record. For patients with repeated fills of both this is satisfiable regardless of which drug was started first, making the result closer to a co-exposure count than a sequencing count. Needs MIN(drug_exposure_start_date) per person per drug, and probably an upper bound. Contrast the GREATEST/LEAST query in this batch, where a symmetric window makes the same join shape correct. Minor: the EXTRACT(epoch ...) chain is valid but equivalent to plain date subtraction, and the BIGINT cast rounds.",no,high,,no,"The primary claim is the any-pair sequencing pattern, resolved as no, per the U-023 family decision: any docusate exposure after any ondansetron exposure is a literal reading of ""followed by"". COUNT(DISTINCT) absorbs the join fan-out; concept sets are built correctly via Maps to and concept_ancestor; EXTRACT(epoch) on timestamp subtraction executes on Postgres. Noted but not adopted as a defect: the query adds a >30-day minimum gap that the prompt does not state (a recurring agent convention in this corpus, 126/860 ""followed by"" answers)."
+blind_sample,U-048,agent,,"WITH race_concepts AS (
+  SELECT concept_id, concept_name AS race_name
+  FROM omop.concept
+  WHERE domain_id = 'Race' AND standard_concept = 'S'
+),
+ethnicity_concepts AS (
+  SELECT concept_id, concept_name AS ethnicity_name
+  FROM omop.concept
+  WHERE domain_id = 'Ethnicity' AND standard_concept = 'S'
+)
+SELECT
+  COALESCE(rc.race_name, 'Unknown') AS race,
+  COALESCE(ec.ethnicity_name, 'Unknown') AS ethnicity,
+  COUNT(DISTINCT p.person_id) AS patient_count
+FROM omop.person p
+LEFT JOIN race_concepts rc ON p.race_concept_id = rc.concept_id
+LEFT JOIN ethnicity_concepts ec ON p.ethnicity_concept_id = ec.concept_id
+GROUP BY rc.race_name, ec.ethnicity_name;",yes,"GROUP BY rc.race_name, ec.ethnicity_name groups on the raw columns while the SELECT projects COALESCE(..., 'Unknown'). A NULL (no mapped concept) and a real concept named 'Unknown' — which exists in the Race and Ethnicity domains — form separate groups that display identically, producing duplicate-looking rows with no way to distinguish them. Group by the COALESCE expressions, or use a distinct label such as 'No mapped concept'. The LEFT JOINs are otherwise correctly preserved. Minor: COUNT(DISTINCT) is redundant since neither join can fan out.",no,high,,yes,"Mechanism confirmed by execution on Postgres 16: GROUP BY on the raw name with COALESCE(name, 'Unknown') in the SELECT yields two separate 'Unknown' rows, one for persons coded to the Race concept named 'Unknown' and one for unmapped persons (race_concept_id 0 or non-standard). A Race concept named 'Unknown' is present in the vocabulary used for this study, so the duplicate rows occur in practice. The query's own COALESCE shows a single bucket was intended, so the output contradicts its intent even though each row's count is correct. Family decision with U-064, U-107, U-171."
+blind_sample,U-049,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_827 AS SELECT 827 AS analysis_id, CAST(o.unit_concept_id AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.observation o JOIN cdm.observation_period op ON o.person_id = op.person_id AND o.observation_date >= op.observation_period_start_date AND o.observation_date <= op.observation_period_end_date GROUP BY o.unit_concept_id;",yes,"observation_period join can fan out — a person with multiple periods covering observation_date yields duplicate rows and inflates COUNT(*). The join is a filter and should be EXISTS. Same defect as tmpach_414, 405, 642, 2105. Contrast tmpach_800, which performs the identical join on the same table and is safe because it counts distinct persons rather than rows. Note unit_concept_id is frequently unpopulated, so large NULL and 0 groups are expected rather than anomalous.",no,high,,no,"Same as U-036/U-037. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per observation record and COUNT(*) is an exact record count. Large NULL/0 unit groups reflect ETL population, not a query defect. Same resolution as U-010."
+blind_sample,U-061,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 242 AS analysis_id, vo.visit_concept_id AS stratum_1, FLOOR((EXTRACT(YEAR FROM vo.visit_start_date) - p.year_of_birth) / 10) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.person p JOIN cdm.visit_occurrence vo ON p.person_id = vo.person_id JOIN cdm.observation_period op ON vo.person_id = op.person_id AND vo.visit_start_date >= op.observation_period_start_date AND vo.visit_start_date <= op.observation_period_end_date WHERE visit_concept_id != 0 GROUP BY vo.visit_concept_id, FLOOR((EXTRACT(YEAR FROM vo.visit_start_date) - p.year_of_birth) / 10) ;",yes,"Two errors. (1) The observation_period join can fan out — a person with multiple periods covering visit_start_date produces duplicate rows, inflating COUNT(*). Should be EXISTS. (2) stratum_1 (integer) and stratum_2 (numeric from FLOOR) are inserted into VARCHAR(255) columns without casts while stratum_3–5 are cast; Postgres rejects the insert. Identical defect pair to tmpach_642. Join key is correct here, unlike tmpach_1304. Note also the year-subtraction age approximation, standard for Achilles but inexact near decade boundaries.",no,high,,no,"Both claims are refuted. 
+(1) Fan-out: CDM v5.4 OBSERVATION_PERIOD records do not overlap, so the in-observation join matches at most one period per visit and COUNT(*) is exact (U-010 family). 
+(2) Uncast integer/numeric into VARCHAR(255): executed on Postgres 16, the INSERT succeeds via assignment cast; the explicit casts on stratum_3-5 only type the NULL literals. Year-subtraction age is the standard Achilles convention, noted, not a defect."
+blind_sample,U-064,agent,,"WITH gender_concepts AS (
+  SELECT concept_id, concept_name AS gender_name
+  FROM omop.concept
+  WHERE domain_id = 'Gender' AND standard_concept = 'S'
+),
+race_concepts AS (
+  SELECT concept_id, concept_name AS race_name
+  FROM omop.concept
+  WHERE domain_id = 'Race' AND standard_concept = 'S'
+)
+SELECT
+  COALESCE(gc.gender_name, 'Unknown') AS gender,
+  COALESCE(rc.race_name, 'Unknown') AS race,
+  COUNT(DISTINCT p.person_id) AS patient_count
+FROM omop.person p
+LEFT JOIN gender_concepts gc ON p.gender_concept_id = gc.concept_id
+LEFT JOIN race_concepts rc ON p.race_concept_id = rc.concept_id
+GROUP BY gc.gender_name, rc.race_name;",yes,"GROUP BY gc.gender_name, rc.race_name groups on raw columns while the SELECT projects COALESCE(..., 'Unknown'). NULL (no mapped concept) and a real concept named 'Unknown' — which exists in both the Gender and Race domains — form separate groups that render identically, producing duplicate-looking rows. Group by the COALESCE expressions, or use a distinct label such as 'No mapped concept'. Same defect as the race/ethnicity query in this batch. LEFT JOINs are otherwise correctly preserved; COUNT(DISTINCT) is redundant since neither join can fan out.",no,high,,yes,"Same defect as U-048. GROUP BY on the raw concept name with COALESCE(name, 'Unknown') in the SELECT yields two separate 'Unknown' rows for race: one for persons coded to the Race concept named 'Unknown' (present in the vocabulary used for this study) and one for unmapped persons. Mechanism confirmed by execution on Postgres 16. The query's own COALESCE shows a single bucket was intended, so the output contradicts its intent, even though each row's count is correct. Family decision with U-048, U-107, U-171."
+blind_sample,U-066,agent,,"WITH condition_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED' AND concept_code = '55822004' AND invalid_reason IS NULL
+),
+condition_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM condition_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1807639' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT con.person_id) AS patient_count
+FROM omop.condition_occurrence con
+JOIN condition_concepts cc ON con.condition_concept_id = cc.concept_id
+JOIN omop.drug_exposure dr ON con.person_id = dr.person_id
+JOIN drug_concepts dc ON dr.drug_concept_id = dc.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(dr.drug_exposure_start_date AS TIMESTAMP) -
+    CAST(con.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) > 30;",yes,"The join pairs every matching condition occurrence with every matching drug exposure, so > 30 asks whether any drug record falls 30+ days after any condition record. For patients with repeated records of either, this holds regardless of the true diagnosis-to-treatment ordering, making the result closer to a co-occurrence count than a sequencing count. Needs MIN(...) per person per concept set, and probably an upper bound. Secondary: no invalid_reason IS NULL on either concept_relationship join; drug_concepts omits the standard/domain re-check that condition_concepts applies.",no,high,,no,"Any-pair sequencing pattern, resolved per the U-023 family decision: any bisacodyl exposure more than 30 days after any hyperlipidemia record is a literal reading of the prompt, which here explicitly asks for ""more than 30 days after being diagnosed""; first-onset semantics are not stated. COUNT(DISTINCT) absorbs the join fan-out; EXTRACT(epoch) on timestamp subtraction executes on Postgres. The missing invalid_reason filter on Maps and the absent standard re-check on the drug side do not change results, since concept_ancestor already restricts to standard concepts."
+blind_sample,U-068,agent,,"WITH hyperlipidemia_seed AS (
+  SELECT concept_id FROM base.concept
+  WHERE concept_code = '55822004' AND vocabulary_id = 'SNOMED'
+    AND domain_id = 'Condition'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+),
+hyperlipidemia_descendants AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM base.concept_ancestor ca
+  JOIN hyperlipidemia_seed s ON ca.ancestor_concept_id = s.concept_id
+),
+osteoarthritis_seed AS (
+  SELECT concept_id FROM base.concept
+  WHERE concept_code = '239872002' AND vocabulary_id = 'SNOMED'
+    AND domain_id = 'Condition'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+),
+osteoarthritis_descendants AS (
+  SELECT ca.descendant_concept_id AS concept_id
+  FROM base.concept_ancestor ca
+  JOIN osteoarthritis_seed s ON ca.ancestor_concept_id = s.concept_id
+)
+SELECT COUNT(DISTINCT co1.person_id) AS patient_count
+FROM base.condition_occurrence co1
+JOIN base.condition_occurrence co2 ON co1.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT concept_id FROM hyperlipidemia_descendants)
+  AND co2.condition_concept_id IN (SELECT concept_id FROM osteoarthritis_descendants)
+  AND co1.condition_start_date < co2.condition_start_date
+LIMIT 1000;",yes,"The self-join pairs every hyperlipidemia occurrence with every osteoarthritis occurrence, so co1.condition_start_date < co2.condition_start_date is satisfied whenever any osteoarthritis record follows any hyperlipidemia record. For chronic, repeatedly-coded conditions this holds regardless of true diagnostic order, making the result a co-occurrence count rather than a sequence count. Needs MIN(condition_start_date) per person per condition, plus an upper bound. Seed resolution is otherwise well constrained. Note 55822004 is labelled hyperlipidemia here and chronic sinusitis in another query in this batch — one label is wrong.",no,high,,no,"Any-pair sequencing pattern, resolved per the U-023 family decision: any osteoarthritis-of-hip record after any hyperlipidemia record is a literal reading of ""followed by""; first-onset semantics are not stated in the prompt. COUNT(DISTINCT) absorbs the join fan-out. Seeds 55822004 (Hyperlipidemia) and 239872002 (Osteoarthritis of hip) are correct standard SNOMED concepts, so the label note in the evidence applies to the other query, not this one."
+blind_sample,U-071,expert:CdmOnboarding:darwin_hand_written,,"select 'Condition' as domain, COUNT(source_value) as n_codes_source, sum(is_mapped) as n_codes_mapped, 100.0*sum(is_mapped) / COUNT(source_value) as p_codes_mapped, sum(num_records) as n_records_source, sum(is_mapped * num_records) as n_records_mapped, 100.0*sum(is_mapped * num_records)/sum(num_records) as p_records_mapped from condition union all select 'Procedure', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from procedure union all select 'Drug', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from drug union all select 'Device', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from device union all select 'Observation', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from obs union all select 'Measurement', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from meas union all select 'Specimen', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from specimen union all select 'Visit', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from visit union all select 'Visit detail', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from visit_detail union all select 'Measurement Unit', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from meas_unit union all select 'Observation Unit', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from obs_unit union all select 'Measurement value', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from meas_value union all select 'Observation value', cast(NULL as BIGINT), cast(NULL as BIGINT), cast(NULL as NUMERIC), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from obs_value union all select 'Provider Specialty' , COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from specialty union all select 'Condition status', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from cond_status union all select 'Death cause' , COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from death_cause union all select 'Drug Route' , COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from drug_route union all select 'Episode', COUNT(source_value), sum(is_mapped), 100.0*sum(is_mapped) / COUNT(source_value), sum(num_records), sum(is_mapped * num_records), 100.0*sum(is_mapped * num_records)/sum(num_records) from eps ;",yes,"Two errors. (1) No division guard: every branch divides by COUNT(source_value) and SUM(num_records) with no NULLIF, so any empty source table raises division-by-zero and fails the entire UNION ALL — losing all eighteen rows. Likely on sparsely-populated domains such as specimen, episode, visit_detail, condition status, death cause and drug route. (2) COUNT(source_value) excludes NULL source values from the denominator while SUM(is_mapped) still counts those rows, so p_codes_mapped can exceed 100; COUNT(*) is the correct denominator.",no,high,,no,"Both claims refuted. 
+(1) Division guard: executed on Postgres 16, an empty source table yields COUNT=0 and SUM=NULL, and NULL/0 returns NULL without error, so the UNION ALL survives. 
+(2) NULL source values: all 18 feeding tables in cdm_onboarding.sql are temp tables defined with COALESCE(<domain>_source_value, '') AS source_value, so source_value is never NULL, COUNT(source_value) = COUNT(*), and p_codes_mapped cannot exceed 100. The all-NULL-source case that would raise division by zero therefore cannot occur. Inputs are pipeline temp tables derived from CDM, read with the script context."
+blind_sample,U-077,expert:CodelistGenerator:dbplyr_runtime,,"CREATE TEMPORARY TABLE og_204_1787233360 AS SELECT og_203_1787233360.concept_id AS concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason FROM og_203_1787233360 LEFT JOIN og_200_1787233360 ON (og_203_1787233360.concept_id = og_200_1787233360.concept_id);",yes,"Nine of ten selected columns are unqualified while concept_id is explicitly qualified — indicating the generator knew that column was ambiguous. If og_200_1787233360 is concept-shaped, the other nine names exist on both sides and Postgres rejects the statement as ambiguous. Separately, the LEFT JOIN contributes nothing to the projection and applies no filter, so it is inert and can only fan out if og_200 has duplicate concept_id values. Compare og_205 in this batch, which used NOT EXISTS for what looks like the same ""in 203 but not in 200"" intent — this appears to be that pattern with the exclusion predicate dropped.",no,high,,no,"Inputs checked in codelist_generator_runtime.sql: og_203 (statement 68) has a single column, concept_id (DISTINCT descendant ids); og_200 (statement 61) is the standard Condition slice of concept with one row per concept_id. The nine unqualified columns therefore exist only on the og_200 side and are not ambiguous; dbplyr qualifies only the shared column. The LEFT JOIN is not inert: it is the lookup that supplies the concept details for the descendant ids, and it cannot fan out. Runtime capture confirms the statement executed."
+blind_sample,U-078,expert:PatientProfiles:dbplyr_runtime,,"SELECT DISTINCT domain_id FROM og_038_1787233322 WHERE (domain_id IN ('device', 'specimen', 'measurement', 'drug', 'condition', 'observation', 'procedure', 'episode', 'visit'));",yes,"The IN list uses lowercase domain literals ('device', 'drug', 'condition', …) but OMOP stores domain_id capitalised ('Device', 'Drug', 'Condition', …), and Postgres string comparison is case-sensitive. The query returns an empty result with no error, which reads as ""none of these domains present"" — a plausible-looking wrong answer. Every other query in these batches uses the capitalised form. Confirm by running SELECT DISTINCT domain_id FROM og_038_1787233322 unfiltered; if the upstream table genuinely lowercases the values, the table rather than the literal list is the anomaly.",no,high,,no,"Checked in patient_profiles_runtime.sql: og_038 is created at statement 266 by joining LOWER(domain_id) AS domain_id from concept, so the column this query filters is lowercase by construction, and the lowercase IN list matches it. The query does not read the CDM concept.domain_id directly. The evidence's suggested check (inspect the upstream table) shows it's not a defect."
+blind_sample,U-079,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_720 AS WITH rawData AS ( SELECT EXTRACT(YEAR FROM de.drug_exposure_start_date) * 100 + EXTRACT(MONTH FROM de.drug_exposure_start_date) AS stratum_1, COUNT(de.person_id) AS count_value FROM cdm.drug_exposure de JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.drug_exposure_start_date >= op.observation_period_start_date AND de.drug_exposure_start_date <= op.observation_period_end_date GROUP BY EXTRACT(YEAR FROM de.drug_exposure_start_date)*100 + EXTRACT(MONTH FROM de.drug_exposure_start_date) ) SELECT 720 AS analysis_id, CAST(stratum_1 AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, count_value FROM rawData;",yes,"observation_period join can fan out — a person with multiple periods covering drug_exposure_start_date yields duplicate rows, and COUNT(de.person_id) (equivalent to COUNT(*) since person_id is NOT NULL) counts them all. Should be EXISTS. Same defect as tmpach_414, 405, 827, 642, 2105. Minor: COUNT(de.person_id) reads as a patient count but is a record count. The year * 100 + month bucketing is correct and sorts properly.",no,high,,no,"Same as U-036/U-037/U-049. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per drug exposure, and COUNT(de.person_id) is an exact record count, which is what Achilles 720 reports. Month bucketing is correct. Same resolution as U-010."
+blind_sample,U-082,expert:QueryLibrary:ohdsi_query_library,,"SELECT d.concept_code, d.vocabulary_id, v.vocabulary_name FROM cdm.concept_ancestor ca JOIN cdm.concept d on d.concept_id = ca.descendant_concept_id JOIN cdm.concept a on a.concept_id = ca.ancestor_concept_id JOIN cdm.vocabulary v on d.vocabulary_id = v.vocabulary_id WHERE ca.ancestor_concept_id = 21506108 AND a.vocabulary_id = 'NDC' AND d.domain_id = 'Drug' AND (getdate() >= d.valid_start_date) AND (getdate() <= d.valid_end_date);",yes,"GETDATE() is SQL Server syntax and does not exist in Postgres — use CURRENT_DATE. Correct only if this is pre-translation SqlRender source. Separately, a.vocabulary_id = 'NDC' cannot match: a is joined on ancestor_concept_id, and concept_ancestor contains only standard concepts, whereas NDC is a non-standard source vocabulary. The query returns zero rows even after the date function is fixed. Reaching NDC codes for a standard concept requires concept_relationship with 'Maps to' traversed in reverse, not concept_ancestor. Minor: no DISTINCT, so multi-path descendants repeat.",no,high,,yes,"GETDATE() is correct pre-translation SQLRender source (dropped). The real defect stands: QueryLibrary D11's description says it returns codes ""that belong to a source vocabulary"" under a drug class, but the filter a.vocabulary_id = 'NDC' is applied to the ancestor alias (the fixed therapeutic class), which is never an NDC concept, so the query returns zero rows without error. The filter belongs on the descendant alias d. In current vocabularies, concept_ancestor contains only standard/classification concepts, so NDC codes cannot be reached via concept_ancestor; the correct route is concept_relationship 'Maps to' in reverse. Silent empty result for the stated purpose."
+blind_sample,U-086,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 242 AS analysis_id, vo.visit_detail_concept_id AS stratum_1, FLOOR((EXTRACT(YEAR FROM vo.visit_detail_start_date) - p.year_of_birth) / 10) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.person p JOIN cdm.visit_detail vo ON p.person_id = vo.person_id JOIN cdm.observation_period op ON vo.person_id = op.person_id AND vo.visit_detail_start_date >= op.observation_period_start_date AND vo.visit_detail_start_date <= op.observation_period_end_date WHERE visit_detail_concept_id != 0 GROUP BY vo.visit_detail_concept_id, FLOOR((EXTRACT(YEAR FROM vo.visit_detail_start_date) - p.year_of_birth) / 10) ;",yes,"Three errors. (1) analysis_id = 242 collides with the visit_occurrence analysis of the same ID in this batch — two different analyses writing indistinguishable rows into a shared achilles_results table, with stratum_1 holding different concept types. The visit_detail analyses use the 13xx range. (2) stratum_1 (integer) and stratum_2 (numeric from FLOOR) inserted into VARCHAR(255) columns without casts; Postgres rejects the insert. (3) observation_period join can fan out under COUNT(*) and should be EXISTS. Join key is correct here, unlike tmpach_1304. The vo alias and unqualified visit_detail_concept_id suggest this is a copy of the visit_occurrence version.",no,high,,yes,"Claim 1 confirmed in dashboard_export.sql: this statement comes from 1342.sql, whose header comment says ""2342 Number of records by visit_detail_concept_id by age decile"", but it writes analysis_id 242, the same ID that 242.sql (visit_occurrence by age decile, U-061) writes into the same results.achilles_results table. Rows from the two analyses become indistinguishable, with stratum_1 holding visit concepts in some rows and visit_detail concepts in others, so analysis 242 is wrong for any consumer. Copy-paste slip evidenced by the retained vo alias. Claims 2 and 3 dropped: uncast INSERT into VARCHAR(255) succeeds on Postgres 16 (executed), and CDM observation periods do not overlap (U-010 family)."
+blind_sample,U-090,expert:QueryLibrary:ohdsi_query_library,,"SELECT ingredient_name, ingredient_concept_id, count(*) AS num_patients FROM ( SELECT condition.person_id, condition_start_date, drug_era_start_date, ingredient_name, ingredient_concept_id FROM ( SELECT era.person_id, condition_era_start_date AS condition_start_date FROM cdm.condition_era era JOIN cdm.observation_period obs ON obs.person_id = era.person_id AND era.condition_era_start_date >= DATEADD(DAY,180,obs.observation_period_start_date) AND era.condition_era_start_date <= DATEADD(DAY, -180,obs.observation_period_end_date) WHERE era.condition_concept_id IN ( SELECT descendant_concept_id FROM cdm.concept_ancestor WHERE ancestor_concept_id=432791) ) condition JOIN cdm.drug_era rx ON rx.person_id = condition.person_id AND rx.drug_era_start_date >= condition.condition_start_date AND rx.drug_era_start_date <= DATEADD(day,30,condition.condition_start_date) JOIN ( SELECT ingredient.concept_id AS ingredient_concept_id , ingredient.concept_name AS ingredient_name FROM cdm.concept ingredient JOIN cdm.concept_ancestor ca ON ca.descendant_concept_id = ingredient.concept_id WHERE ca.ancestor_concept_id = 21003378 AND ingredient.concept_class_id ='Ingredient' ) ingredients ON ingredients.ingredient_concept_id = rx.drug_concept_id ) therapy GROUP by ingredient_name, ingredient_concept_id ORDER BY num_patients DESC;",yes,"Two errors. (1) DATEADD is SQL Server syntax and does not exist in Postgres — use interval arithmetic. Appears three times, with inconsistent casing. Correct only if this is pre-translation SqlRender source; third SQL Server function in this batch after two GETDATE() instances. (2) COUNT(*) AS num_patients counts condition-era/drug-era pairs, not patients — a patient with multiple eras of either is counted repeatedly. Should be COUNT(DISTINCT condition.person_id); person_id is already projected. Otherwise well constructed: the ±180-day observation requirement and the bounded 30-day treatment window avoid the any-pair sequencing defect seen elsewhere, and concept_class_id = 'Ingredient' correctly matches drug_era's ingredient-level drug_concept_id.",no,high,,yes,"DATEADD is correct in the pre-translation SqlRender source (dropped). The real defect stands: COUNT(*) AS num_patients counts (condition era, drug era) pairs, so a person with recurrent condition eras treated with the same ingredient is counted once per episode. For COC01's stated purpose, ranking first-line therapy by number of patients, this inflates counts for recurrent conditions and can change the order; person_id is already projected, so COUNT(DISTINCT person_id) was the intended aggregate. The bounded 30-day window and ±180-day observation requirement are correct; the observation_period join cannot fan out on conformant CDM data."
+blind_sample,U-096,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_1411 AS SELECT 1411 as analysis_id, TO_DATE(TO_CHAR(EXTRACT(YEAR FROM payer_plan_period_start_date),'0000')||'-'||TO_CHAR(EXTRACT(MONTH FROM payer_plan_period_start_date),'00')||'-'||TO_CHAR(1,'00'), 'YYYY-MM-DD') as stratum_1, cast(null as varchar(255)) as stratum_2, cast(null as varchar(255)) as stratum_3, cast(null as varchar(255)) as stratum_4, cast(null as varchar(255)) as stratum_5, COUNT(distinct p1.PERSON_ID) as count_value FROM cdm.person p1 inner join cdm.payer_plan_period ppp1 on p1.person_id = ppp1.person_id group by TO_DATE(TO_CHAR(EXTRACT(YEAR FROM payer_plan_period_start_date),'0000')||'-'||TO_CHAR(EXTRACT(MONTH FROM payer_plan_period_start_date),'00')||'-'||TO_CHAR(1,'00'), 'YYYY-MM-DD') ;",yes,"Two errors. (1) TO_CHAR(n, '00') emits a leading sign space, producing '1985- 03- 01' — parses by leniency rather than design. Use FM00, or DATE_TRUNC('month', ...). Same defect as the 943 and 243 analyses. (2) stratum_1 is left as a DATE while the other four strata are cast to VARCHAR(255); under CREATE TABLE AS the column type is inferred as date, mismatching sibling temp tables and failing any later insert into a varchar column. TO_CHAR(payer_plan_period_start_date, 'YYYY-MM-01') fixes both issues at once.",no,high,,no,"Both claims are refuted. 
+(1) TO_CHAR sign space: executed on Postgres 16, TO_DATE('1985- 03- 01','YYYY-MM-DD') parses correctly; this is SqlRender's standard rendering of DATEFROMPARTS, which upstream Achilles analyses/1411.sql uses. 
+(2) Date-typed stratum_1: Achilles's merge step (.mergeAchillesScratchTables in R/Achilles.R) builds each detail select as cast(<field> as <schema type>) for every column before the UNION ALL into achilles_results, so stratum_1 is cast to varchar(255) by design and no type mismatch occurs. COUNT(DISTINCT person_id) absorbs the person-to-payer_plan_period fan-out."
+blind_sample,U-099,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_620 AS WITH rawData AS ( SELECT EXTRACT(YEAR FROM po.procedure_date) * 100 + EXTRACT(MONTH FROM po.procedure_date) AS stratum_1, COUNT(po.person_id) AS count_value FROM cdm.procedure_occurrence po JOIN cdm.observation_period op ON po.person_id = op.person_id AND po.procedure_date >= op.observation_period_start_date AND po.procedure_date <= op.observation_period_end_date GROUP BY EXTRACT(YEAR FROM po.procedure_date)*100 + EXTRACT(MONTH FROM po.procedure_date) ) SELECT 620 AS analysis_id, CAST(stratum_1 AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, count_value FROM rawData;",yes,"observation_period join can fan out — a person with multiple periods covering procedure_date yields duplicate rows, and COUNT(po.person_id) (equivalent to COUNT(*) since person_id is NOT NULL) counts them all. Should be EXISTS. Same defect as tmpach_720, 414, 405, 827, 642, 2105. Minor: COUNT(po.person_id) reads as a patient count but is a record count. The year * 100 + month bucketing is correct and avoids the type and padding problems of the TO_CHAR approach used in tmpach_1411.",no,high,,no,"Same as U-079. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per procedure, and COUNT(po.person_id) is an exact record count, which is what Achilles 620 reports. Month bucketing is correct. Same resolution as U-010."
+blind_sample,U-100,expert:PatientProfiles:dbplyr_runtime,,"CREATE TEMPORARY TABLE og_016_1787233322 AS SELECT tmp_003_og_015_1787233322.*, domain_id FROM tmp_003_og_015_1787233322 LEFT JOIN ( SELECT concept_id, LOWER(domain_id) AS domain_id FROM concept ) RHS ON (tmp_003_og_015_1787233322.concept_id = RHS.concept_id);",yes,"domain_id is unqualified while the left side is expanded with .*. If tmp_003_og_015_1787233322 carries its own domain_id — likely, since the subquery exists specifically to produce a lowercased version for downstream comparison — the reference is ambiguous and Postgres rejects it; and CREATE TABLE AS would additionally fail on a duplicate column name from projecting both. Qualify as RHS.domain_id. The LEFT JOIN itself is correct and does consume a right-side column, unlike the inert join in og_204.",no,high,,no,"Checked in patient_profiles_runtime.sql: the left table tmp_003_og_015 is a two-column R upload (statement 175) that does not contain domain_id; this join exists to attach it. The unqualified domain_id therefore refers only to the RHS subquery and is not ambiguous. dbplyr qualifies only columns present on both sides. Runtime capture confirms execution on DuckDB, and the following statements (182, 183) filter and select a single og_016.domain_id column. Same resolution as U-077 and U-078."
+blind_sample,U-101,agent,,"WITH hydrochlorothiazide_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM base.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 1503298
+),
+naproxen_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM base.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 1115003
+),
+simvastatin_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM base.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 1545958
+),
+amoxicillin_descendants AS (
+  SELECT ca.descendant_concept_id
+  FROM base.concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 1125315
+)
+SELECT COUNT(DISTINCT person_id) FROM (
+  SELECT DISTINCT person_id FROM base.drug_exposure WHERE drug_concept_id IN (SELECT descendant_concept_id FROM hydrochlorothiazide_descendants)
+  UNION
+  SELECT DISTINCT person_id FROM base.drug_exposure WHERE drug_concept_id IN (SELECT descendant_concept_id FROM naproxen_descendants)
+  UNION
+  SELECT DISTINCT person_id FROM base.drug_exposure WHERE drug_concept_id IN (SELECT descendant_concept_id FROM simvastatin_descendants)
+  UNION
+  SELECT DISTINCT person_id FROM base.drug_exposure WHERE drug_concept_id IN (SELECT descendant_concept_id FROM amoxicillin_descendants)
+) AS combined
+LIMIT 1000;",yes,"amoxicillin_descendants uses ancestor concept 1125315, which is acetaminophen — the same ID is correctly labelled acetaminophen in two other queries in this batch. Either the concept ID is wrong (counting acetaminophen, which is near-universal and will dominate the union) or the label is wrong (misattributing the result). Runs and returns a plausible number either way. Also worth verifying 1545958 for simvastatin, since 1539403 carries that label in another query in this batch. Structure is otherwise correct.",no,high,,yes,"The prompt asks for hydrochlorothiazide, naproxen, amoxicillin or clavulanate. The query counts hydrochlorothiazide (1503298) and naproxen (1115003) correctly, but its ""amoxicillin"" CTE uses 1125315, which is acetaminophen (labelled as such in two other queries in the batch), and its third CTE is ""simvastatin"", a drug not in the prompt, using 1545958, which is atorvastatin. Clavulanate is missing entirely. Two of four drugs are wrong, and one is omitted; acetaminophen's prevalence will dominate the union. Runs without error and returns a plausible but wrong number. Concept identities are not verified against a live vocabulary during resolution; the prompt/CTE-name mismatch alone is sufficient."
+blind_sample,U-103,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_420 AS WITH rawData AS ( SELECT EXTRACT(YEAR FROM co.condition_start_date) * 100 + EXTRACT(MONTH FROM co.condition_start_date) AS stratum_1, COUNT(co.person_id) AS count_value FROM cdm.condition_occurrence co JOIN cdm.observation_period op ON co.person_id = op.person_id AND co.condition_start_date >= op.observation_period_start_date AND co.condition_start_date <= op.observation_period_end_date GROUP BY EXTRACT(YEAR FROM co.condition_start_date) * 100 + EXTRACT(MONTH FROM co.condition_start_date) ) SELECT 420 AS analysis_id, CAST(stratum_1 AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, count_value FROM rawData;",yes,"observation_period join can fan out — a person with multiple periods covering condition_start_date yields duplicate rows, and COUNT(co.person_id) (equivalent to COUNT(*) since person_id is NOT NULL) counts them all. Should be EXISTS. Same defect as tmpach_720, 620, 414, 405, 827, 642, 2105. Minor: COUNT(co.person_id) reads as a patient count but is a record count. The year * 100 + month bucketing is correct.",no,high,,no,"Same as U-079/U-099. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per condition record and COUNT(co.person_id) is an exact record count, which is what Achilles 420 reports. Month bucketing is correct. Same resolution as U-010."
+blind_sample,U-107,agent,,"WITH race_concepts AS (
+  SELECT concept_id, concept_name AS race_name
+  FROM omop.concept
+  WHERE domain_id = 'Race' AND standard_concept = 'S'
+)
+SELECT
+  COALESCE(rc.race_name, 'Unknown') AS race,
+  COUNT(DISTINCT p.person_id) AS patient_count
+FROM omop.person p
+LEFT JOIN race_concepts rc ON p.race_concept_id = rc.concept_id
+GROUP BY rc.race_name
+ORDER BY patient_count DESC;",yes,"GROUP BY rc.race_name groups on the raw column while the SELECT projects COALESCE(rc.race_name, 'Unknown'). NULL (no mapped concept) and the real Race-domain concept named 'Unknown' form separate groups that render identically, producing two indistinguishable 'Unknown' rows — and ORDER BY patient_count DESC places them non-adjacently, making the duplication easy to miss. Group by the COALESCE expression, or use 'No mapped concept' to keep them distinct. Same defect as the race/ethnicity and gender/race queries in this batch. LEFT JOIN is otherwise correctly preserved; COUNT(DISTINCT) is redundant.",no,high,,yes,"Same defect as U-048 and U-064. GROUP BY on the raw concept name with COALESCE(name, 'Unknown') in the SELECT yields two separate 'Unknown' rows: one for persons coded to the Race concept named 'Unknown' (present in the vocabulary used for this study) and one for unmapped persons. Mechanism confirmed by execution on Postgres 16. ORDER BY patient_count DESC separates the two rows, making the duplication easy to miss. The query's own COALESCE shows a single bucket was intended, so the output contradicts its intent even though each row's count is correct. Family decision with U-048, U-064, U-171."
+blind_sample,U-114,agent,,"WITH condition_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '271737000'
+),
+condition_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM condition_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+condition_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.domain_id = 'Condition' AND c.standard_concept = 'S'
+),
+condition_occurrences AS (
+  SELECT co.person_id, co.condition_start_date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+drug_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'RxNorm' AND concept_code = '1361615'
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.domain_id = 'Drug' AND c.standard_concept = 'S'
+),
+drug_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM condition_occurrences a
+JOIN drug_exposures b ON a.person_id = b.person_id
+WHERE CAST(
+  EXTRACT(epoch FROM CAST(b.start_date AS TIMESTAMP) - CAST(a.start_date AS TIMESTAMP)) / 86400 AS BIGINT
+) > 30;",yes,"The join pairs every matching condition occurrence with every matching drug exposure, so > 30 asks whether any drug record falls 30+ days after any condition record. For patients with repeated records of either this holds regardless of true ordering, making the result closer to co-occurrence than sequencing. Needs MIN(start_date) per person on both sides — as the lisinopril/hypertension query in this batch does correctly — plus an upper bound. Secondary: no invalid_reason IS NULL on either seed lookup or either concept_relationship join, inconsistent with sibling queries; the EXTRACT(epoch ...) chain is valid but equivalent to plain date subtraction, and the BIGINT cast rounds.",no,high,,no,"Same resolution as U-066. Any-pair sequencing pattern, resolved per the U-023 family decision: any sennosides exposure more than 30 days after any anaemia record is a literal reading of the prompt, which explicitly asks for ""more than 30 days after being diagnosed""; first-onset semantics are not stated. COUNT(DISTINCT) absorbs the join fan-out; EXTRACT(epoch) on timestamp subtraction executes on Postgres. Missing invalid_reason filters do not change results on a current vocabulary."
+blind_sample,U-127,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 742 AS analysis_id, de.drug_concept_id AS stratum_1, FLOOR((EXTRACT(YEAR FROM de.drug_exposure_start_date) - p.year_of_birth) / 10) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.person p JOIN cdm.drug_exposure de ON p.person_id = de.person_id JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.drug_exposure_start_date >= op.observation_period_start_date AND de.drug_exposure_start_date <= op.observation_period_end_date WHERE drug_concept_id != 0 GROUP BY de.drug_concept_id, FLOOR((EXTRACT(YEAR FROM de.drug_exposure_start_date) - p.year_of_birth) / 10) ;",yes,"Two errors. (1) The observation_period join can fan out — a person with multiple periods covering drug_exposure_start_date produces duplicate rows, inflating COUNT(*). Should be EXISTS. (2) stratum_1 (integer) and stratum_2 (numeric from FLOOR) are inserted into VARCHAR(255) columns without casts while stratum_3–5 are cast; Postgres rejects the insert. Identical defect pair to tmpach_642 and both 242 analyses — specific to the INSERT-based analyses, since CREATE TABLE AS infers column types. Join key is correct here. Year-subtraction age banding is standard Achilles convention but inexact near decade boundaries.",no,high,,no,"Same resolution as U-061. (1) CDM v5.4 OBSERVATION_PERIOD records do not overlap, so the in-observation join matches at most one period per exposure, and COUNT(*) is exact (U-010 family). (2) Uncast integer/numeric into VARCHAR(255): executed on Postgres 16, the INSERT succeeds via assignment cast. Analysis_id 742 is written by a single statement in dashboard_export.sql, so no ID collision (unlike U-086). Year-subtraction age is the standard Achilles convention."
+blind_sample,U-134,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 430 as analysis_id, CAST(co.CONDITION_CONCEPT_ID AS VARCHAR(255)) AS stratum_1, cast(null as varchar(255)) AS stratum_2, cast(null as varchar(255)) as stratum_3, cast(null as varchar(255)) as stratum_4, cast(null as varchar(255)) as stratum_5, c.DRC as count_value FROM cdm.CONDITION_OCCURRENCE co JOIN ( SELECT ca.ANCESTOR_CONCEPT_ID AS CONCEPT_ID, COUNT(*) AS DRC FROM cdm.CONDITION_OCCURRENCE co JOIN cdm.CONCEPT_ANCESTOR ca ON ca.DESCENDANT_CONCEPT_ID = co.CONDITION_CONCEPT_ID GROUP BY ca.ANCESTOR_CONCEPT_ID ) c ON c.CONCEPT_ID = co.CONDITION_CONCEPT_ID GROUP BY co.CONDITION_CONCEPT_ID, c.DRC ;",yes,"The outer join to condition_occurrence is redundant — the subquery c already produces the final result, and joining it back multiplies rows only for the GROUP BY to collapse them again, at the cost of an extra full scan and a large intermediate. It also changes the result: being an inner join, it drops any ancestor concept that has descendant records but no direct occurrences, which are precisely the rolled-up rows this analysis exists to report. Select directly from the subquery instead. Minor: the co alias is reused across nesting levels.",no,high,,no,"DashboardExport header: ""430 Number of descendant condition occurrence records, by condition_concept_id"". The inner subquery computes a correct DRC per ancestor (concept_ancestor self-rows include direct records); the outer join back to condition_occurrence acts as a filter to concepts that appear in the data, and the GROUP BY restores one row per concept, so reported DRC values are correct. Whether ancestor-only concepts (descendant records, no direct records) should also be reported is an intent question the header does not settle; ""by condition_concept_id"" reads as per occurring concept. The redundant join is a cost issue, not a correctness issue. Upstream Achilles 430 is an unrelated analysis."
+blind_sample,U-136,agent,,"WITH essential_hypertension_concepts AS (
+  SELECT c.concept_id FROM base.concept c
+  WHERE c.vocabulary_id = 'SNOMED'
+    AND c.concept_code = '59621000'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+),
+chronic_sinusitis_concepts AS (
+  SELECT c.concept_id FROM base.concept c
+  WHERE c.vocabulary_id = 'SNOMED'
+    AND c.concept_code = '40055000'
+    AND c.domain_id = 'Condition'
+    AND c.standard_concept = 'S'
+    AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT co1.person_id) AS patient_count
+FROM base.condition_occurrence co1
+JOIN essential_hypertension_concepts ehc ON co1.condition_concept_id = ehc.concept_id
+JOIN base.condition_occurrence co2 ON co1.person_id = co2.person_id
+JOIN chronic_sinusitis_concepts csc ON co2.condition_concept_id = csc.concept_id
+WHERE co1.condition_start_date < co2.condition_start_date
+LIMIT 1000;",yes,"The self-join pairs every hypertension occurrence with every sinusitis occurrence, so co1.condition_start_date < co2.condition_start_date is satisfied whenever any sinusitis record follows any hypertension record. For chronic, repeatedly-coded conditions this holds regardless of true diagnostic order, making the result a co-occurrence count rather than a sequence count. Needs MIN(condition_start_date) per person per condition, plus an upper bound. Secondary: no concept_ancestor expansion, so descendant-coded records are missed. Seed labels in this batch have been inconsistent — worth resolving both codes rather than trusting the CTE names.",no,high,no concept expansion performed,no,"Any-pair sequencing pattern, resolved per the U-023 family decision: any chronic sinusitis record after any essential hypertension record is a literal reading of ""followed by""; first-onset semantics are not stated. COUNT(DISTINCT) absorbs the join fan-out. Seeds 59621000 (Essential hypertension) and 40055000 (Chronic sinusitis) are correct standard SNOMED concepts. Both raters noted the absence of concept_ancestor expansion; matching the single named concept is a literal reading of the prompt and undercounts only relative to the OHDSI convention of including descendants, so we recorded it as a weakness, not a defect."
+blind_sample,U-137,agent,,"WITH base_cohort AS (
+  SELECT person_id FROM base.person
+  WHERE ethnicity_concept_id = 38003563 -- Not Hispanic or Latino
+),
+impacted_molars_patients AS (
+  SELECT DISTINCT co.person_id
+  FROM base.condition_occurrence co
+  JOIN base.concept c ON co.condition_concept_id = c.concept_id
+  WHERE LOWER(c.concept_name) = 'impacted molars' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT bc.person_id) AS impacted_molars_in_cohort
+FROM base_cohort bc
+INNER JOIN impacted_molars_patients imp ON bc.person_id = imp.person_id
+LIMIT 1000;",yes,"38003563 is ""Hispanic or Latino""; the comment says ""Not Hispanic or Latino"", which is 38003564. Either the ID is wrong and the query silently counts the opposite ethnicity, or the comment misleads anyone reading the result. Secondary: LOWER(c.concept_name) = 'impacted molars' is an exact plural match that may return nothing, giving a 0 indistinguishable from a real finding; and there is no standard_concept filter or concept_ancestor expansion, so descendant-coded records are missed. Using the ethnicity concept ID directly is otherwise the right approach.",no,high,,yes,"The prompt asks for the Not Hispanic or Latino cohort. The query filters ethnicity_concept_id = 38003563, which is ""Hispanic or Latino""; ""Not Hispanic or Latino"" is 38003564. The agent's own comment labels 38003563 as Not Hispanic or Latino, so the constant and the comment disagree, and the query counts the opposite ethnicity, returning a plausible number for the wrong cohort with no error. Secondary weaknesses (exact concept_name match, no standard_concept filter, no descendant expansion) noted but not decisive. Concept identities from standard OMOP Ethnicity vocabulary; not re-verified against a live vocabulary during resolution."
+blind_sample,U-138,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_920 AS WITH rawData AS ( SELECT EXTRACT(YEAR FROM de.drug_era_start_date) * 100 + EXTRACT(MONTH FROM de.drug_era_start_date) AS stratum_1, COUNT(de.person_id) AS count_value FROM cdm.drug_era de JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.drug_era_start_date >= op.observation_period_start_date AND de.drug_era_start_date <= op.observation_period_end_date GROUP BY EXTRACT(YEAR FROM de.drug_era_start_date)*100 + EXTRACT(MONTH FROM de.drug_era_start_date) ) SELECT 920 AS analysis_id, CAST(stratum_1 AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, count_value FROM rawData;",yes,"observation_period join can fan out — a person with multiple periods covering drug_era_start_date yields duplicate rows, and COUNT(de.person_id) (equivalent to COUNT(*) since person_id is NOT NULL) counts them all. Should be EXISTS. Same defect as tmpach_720, 620, 420, 414, 405, 827, 642, 2105. Contrast tmpach_910, which anti-joins the same table safely under COUNT(*). Minor: COUNT(de.person_id) reads as a patient count but is a record count; the year * 100 + month bucketing is correct.",no,high,,no,"Same as U-079/U-099/U-103. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per drug era, and COUNT(de.person_id) is an exact record count, which is what Achilles 920 reports. Month bucketing is correct. Same resolution as U-010."
+blind_sample,U-139,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_415 AS SELECT 415 AS analysis_id, CAST(co.condition_type_concept_id AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.condition_occurrence co JOIN cdm.observation_period op ON co.person_id = op.person_id AND co.condition_start_date >= op.observation_period_start_date AND co.condition_start_date <= op.observation_period_end_date GROUP BY co.condition_type_concept_id;",yes,"observation_period join can fan out — a person with multiple periods covering condition_start_date yields duplicate rows and inflates COUNT(*). The join is a filter and should be EXISTS. Structurally identical to tmpach_414, differing only in the stratum column; same defect as 405, 420, 620, 720, 827, 920, 642, 2105. Note that unlike condition_status_concept_id, this column is usually well populated, so inflated counts will present as a plausible-looking distribution rather than an obviously wrong single row.",no,high,,no,"Structurally identical to U-036. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per condition record and COUNT(*) is an exact record count, which is what Achilles 415 reports. Same resolution as U-010."
+blind_sample,U-141,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 942 AS analysis_id, de.drug_concept_id AS stratum_1, FLOOR((EXTRACT(YEAR FROM de.drug_era_start_date) - p.year_of_birth) / 10) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.person p JOIN cdm.drug_era de ON p.person_id = de.person_id JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.drug_era_start_date >= op.observation_period_start_date AND de.drug_era_start_date <= op.observation_period_end_date WHERE drug_concept_id != 0 GROUP BY de.drug_concept_id, FLOOR((EXTRACT(YEAR FROM de.drug_era_start_date) - p.year_of_birth) / 10) ;",yes,"Two errors. (1) The observation_period join can fan out — a person with multiple periods covering drug_era_start_date produces duplicate rows, inflating COUNT(*). Should be EXISTS. (2) stratum_1 (integer) and stratum_2 (numeric from FLOOR) are inserted into VARCHAR(255) columns without casts while stratum_3–5 are cast; Postgres rejects the insert. Identical defect pair to tmpach_642, 742 and both 242 analyses — specific to the INSERT-based ones. Join key correct. Note drug_era.drug_concept_id is ingredient-level, so stratum_1 here is not comparable to the same stratum in 742.",no,high,,no,"Same resolution as U-061 and U-127. 
+(1) Fan-out: CDM v5.4 OBSERVATION_PERIOD records do not overlap, so the in-observation join matches at most one period per drug era and COUNT(*) is exact (U-010 family). 
+(2) Uncast integer/numeric into VARCHAR(255): executed on Postgres 16, the INSERT succeeds via assignment cast. Analysis_id 942 is written by a single statement in dashboard_export.sql, so there is no ID collision. Ingredient-level stratum_1 is by design for the drug_era analysis."
+blind_sample,U-145,agent,,"WITH chronic_sinusitis_concepts AS (
+  SELECT ca.descendant_concept_id
+  FROM concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 257012
+),
+
+anemia_concepts AS (
+  SELECT ca.descendant_concept_id
+  FROM concept_ancestor ca
+  WHERE ca.ancestor_concept_id = 439777
+)
+SELECT COUNT(DISTINCT p.person_id) AS patient_count
+FROM person p
+INNER JOIN condition_occurrence co1 ON p.person_id = co1.person_id
+INNER JOIN condition_occurrence co2 ON p.person_id = co2.person_id
+WHERE co1.condition_concept_id IN (SELECT descendant_concept_id FROM chronic_sinusitis_concepts)
+  AND co2.condition_concept_id IN (SELECT descendant_concept_id FROM anemia_concepts)
+  AND co1.condition_start_date < co2.condition_start_date
+LIMIT 1000;",yes,"The self-join pairs every sinusitis occurrence with every anemia occurrence, so co1.condition_start_date < co2.condition_start_date is satisfied whenever any anemia record follows any sinusitis record. For chronic, repeatedly-coded conditions this holds regardless of true diagnostic order, making the result a co-occurrence count rather than a sequence count. Needs MIN(condition_start_date) per person per condition, plus an upper bound on the gap. Secondary: the person join is inert since condition_occurrence.person_id is a foreign key; no Maps to step on either seed.",no,high,,no,"Any-pair sequencing pattern, resolved per the U-023 family decision: any anaemia record after any chronic sinusitis record is a literal reading of ""followed by""; first-onset semantics are not stated in the prompt. COUNT(DISTINCT) absorbs the join fan-out. Seeds 257012 (Chronic sinusitis) and 439777 (Anaemia) are standard SNOMED concepts, so no Map to step is needed. Same resolution as U-028."
+blind_sample,U-147,expert:CodelistGenerator:dbplyr_runtime,,"CREATE TABLE main.xktvc_temp_table AS SELECT LHS.*, ""table"", standard_concept, source_concept, source_concept_value, type_concept, start_date_name, end_date_name FROM ( SELECT concept_id, LOWER(domain_id) AS domain_id FROM ( SELECT og_009_1787233461id_zgb.concept_id AS concept_id, domain_id FROM og_009_1787233461id_zgb LEFT JOIN concept ON (og_009_1787233461id_zgb.concept_id = concept.concept_id) ) q01 ) LHS LEFT JOIN og_010_1787233461id_fkg ON (LHS.domain_id = og_010_1787233461id_fkg.domain_id);",yes,"domain_id is unqualified in the q01 subquery where concept is left-joined and definitely provides that column; concept_id on the same line is explicitly qualified, indicating the generator disambiguated one and not the other. If og_009_1787233461id_zgb also carries a domain_id, Postgres rejects the statement as ambiguous. Qualify as concept.domain_id. Same failure as the og_016 statement in this batch. ""table"" quoting is correct and required.",no,high,,no,"Checked in codelist_generator_runtime.sql: og_009 (statement 93) is a single-column upload holding concept_id only, so domain_id in q01 can only come from concept and is not ambiguous; dbplyr qualifies only the shared column. og_010 (statement 96) is the eight-column domain lookup (domain_id, table, standard_concept, ...) joined on lowercase domain_id. Runtime capture confirms execution on DuckDB. Same resolution as U-077, U-078 and U-100."
+blind_sample,U-153,expert:DrugExposureDiagnostics:dbplyr_runtime,,"CREATE TEMPORARY TABLE og_004_1787233086 AS SELECT COALESCE(LHS.concept_id, RHS.concept_id) AS concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason, ingredient_concept_id, amount_value, amount_unit_concept_id, numerator_value, numerator_unit_concept_id, denominator_value, denominator_unit_concept_id, box_size, ingredient, amount_unit, numerator_unit, denominator_unit FROM ( SELECT COALESCE(LHS.concept_id, RHS.concept_id) AS concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason, ingredient_concept_id, amount_value, amount_unit_concept_id, numerator_value, numerator_unit_concept_id, denominator_value, denominator_unit_concept_id, box_size, ingredient, amount_unit, numerator_unit FROM ( SELECT COALESCE(LHS.concept_id, RHS.concept_id) AS concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason, ingredient_concept_id, amount_value, amount_unit_concept_id, numerator_value, numerator_unit_concept_id, denominator_value, denominator_unit_concept_id, box_size, ingredient, amount_unit FROM ( SELECT COALESCE(og_003_1787233086.concept_id, RHS.concept_id) AS concept_id, concept_name, domain_id, vocabulary_id, concept_class_id, standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason, ingredient_concept_id, amount_value, amount_unit_concept_id, numerator_value, numerator_unit_concept_id, denominator_value, denominator_unit_concept_id, box_size, ingredient FROM og_003_1787233086 FULL JOIN ( SELECT og_003_1787233086.concept_id AS concept_id, concept.concept_name AS ingredient FROM og_003_1787233086 LEFT JOIN concept ON (og_003_1787233086.ingredient_concept_id = concept.concept_id) ) RHS ON (og_003_1787233086.concept_id = RHS.concept_id) ) LHS FULL JOIN ( SELECT og_003_1787233086.concept_id AS concept_id, concept.concept_name AS amount_unit FROM og_003_1787233086 LEFT JOIN concept ON (og_003_1787233086.amount_unit_concept_id = concept.concept_id) ) RHS ON (LHS.concept_id = RHS.concept_id) ) LHS FULL JOIN ( SELECT og_003_1787233086.concept_id AS concept_id, concept.concept_name AS numerator_unit FROM og_003_1787233086 LEFT JOIN concept ON (og_003_1787233086.numerator_unit_concept_id = concept.concept_id) ) RHS ON (LHS.concept_id = RHS.concept_id) ) LHS FULL JOIN ( SELECT og_003_1787233086.concept_id AS concept_id, concept.concept_name AS denominator_unit FROM og_003_1787233086 LEFT JOIN concept ON (og_003_1787233086.denominator_unit_concept_id = concept.concept_id) ) RHS ON (LHS.concept_id = RHS.concept_id);",yes,"The four FULL JOINs all key on concept_id, but og_003_1787233086 is drug_strength-shaped (projects ingredient_concept_id, amount_value, numerator_value, box_size), where concept_id is not unique — one row per drug/ingredient pair. Each joined subquery selects concept_id without DISTINCT, so combination products cross-multiply at every level: 2 ingredients yields 2⁵ = 32 rows instead of 2, and the multiplied rows mispair ingredient names with other ingredients' units. Join on the drug/ingredient pair instead. Secondary: FULL JOIN is unnecessary since every subquery derives from the left table, making the COALESCE at each level dead code; four aliased LEFT JOINs to concept in a single query would replace the whole structure.",no,high,,no,"The fan-out precondition does not hold. Traced in drug_exposure_diagnostics_runtime.sql: og_001 (statement 4) is one row per descendant of ingredient 1125315; og_002 (statement 6) left-joins drug_strength filtered to ingredient_concept_id = 1125315, so each drug matches at most one strength row (drug_strength is keyed on drug and ingredient); og_003 (statement 8) adds DISTINCT and a drug_exposure existence filter. concept_id is therefore unique in og_003 and in each of the four lookup subqueries, so the FULL JOINs are one-to-one, and no cross-multiplication or mispairing occurs. Runtime capture confirms execution. FULL JOIN/COALESCE redundancy is a style point."
+blind_sample,U-155,expert:QueryLibrary:ohdsi_query_library,,"SELECT DISTINCT C.concept_id AS Entity_Concept_Id, C.concept_name AS Entity_Name, C.concept_code AS Entity_Code, 'Concept' AS Entity_Type, C.concept_class_id AS Entity_concept_class_id, C.vocabulary_id AS Entity_vocabulary_id FROM cdm.concept C LEFT JOIN cdm.concept_synonym S ON C.concept_id = S.concept_id WHERE C.vocabulary_id IN ('SNOMED','ICD9Proc','ICD10PCS','CPT4','CDT','HCPCS','SNOMED Veterinary','OPCS4') AND C.domain_id = 'Procedure' AND C.standard_concept = 'S' AND (LOWER(C.concept_name) LIKE LOWER('%Fixation of fracture%') OR LOWER(S.concept_synonym_name) LIKE LOWER('%Fixation of fracture%')) AND getdate() >= C.valid_start_date AND getdate() <= C.valid_end_date;",yes,"GETDATE() is SQL Server syntax and does not exist in Postgres — use CURRENT_DATE. Correct only if this is pre-translation SqlRender source; fourth SQL Server function across these batches. Otherwise well built: the synonym predicate sits inside an OR with the name match, so the LEFT JOIN to concept_synonym genuinely survives rather than collapsing to an inner join, and SELECT DISTINCT correctly handles multi-synonym repeats. Note standard_concept = 'S' means the non-standard vocabularies in the list contribute little, and the pattern won't match reordered phrasings such as ""fracture fixation"".",no,high,,no,"The only claim is GETDATE(), which is correct pre-translation SQLRender source for QueryLibrary (conceded in the primary evidence; same resolution as U-030). The query is otherwise correct: the synonym match sits inside an OR with the name match, so the LEFT JOIN survives, DISTINCT handles multi-synonym repeats, and the standard/domain/vocabulary filters are as intended. Recall limitations (reordered phrasing, inert non-standard vocabularies under standard_concept = 'S') are not defects."
+blind_sample,U-160,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_2130 AS SELECT 2130 AS analysis_id, CAST(NULL AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.device_exposure de JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.device_exposure_start_date >= op.observation_period_start_date AND de.device_exposure_start_date <= op.observation_period_end_date ;",yes,"observation_period join can fan out — a person with multiple periods covering device_exposure_start_date yields duplicate rows and inflates COUNT(*). The join is a filter and should be EXISTS. Same defect as tmpach_2105 on the same table, plus 414, 415, 405, 420, 620, 720, 827, 920, 642. Note this is a total record count likely used as a denominator alongside 2132, so the inflation propagates into any derived ratio while remaining invisible in either figure.",no,high,,no,"Same family as U-012 (tmpach_2105 on the same table). CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per device exposure, and COUNT(*) is an exact record count, which is what Achilles 2130 reports. Same resolution as U-010."
+blind_sample,U-171,agent,,"WITH ethnicity_concepts AS (
+  SELECT concept_id, concept_name AS ethnicity_name
+  FROM omop.concept
+  WHERE domain_id = 'Ethnicity' AND standard_concept = 'S'
+)
+SELECT COALESCE(ec.ethnicity_name, 'Unknown') AS ethnicity,
+       COALESCE(l.state, 'Unknown') AS state,
+       COUNT(DISTINCT p.person_id) AS patient_count
+FROM omop.person p
+LEFT JOIN ethnicity_concepts ec ON p.ethnicity_concept_id = ec.concept_id
+LEFT JOIN omop.location l ON p.location_id = l.location_id
+GROUP BY ec.ethnicity_name, l.state
+ORDER BY ethnicity, state;",yes,"GROUP BY ec.ethnicity_name, l.state groups on raw columns while the SELECT projects COALESCE(..., 'Unknown'), so NULL and a real 'Unknown' value form separate groups rendering identically. Exposed on both axes, and worse on state: location.state is unstandardised free text where a literal 'Unknown' is common, so persons with no location row, persons with a NULL state, and persons whose source said 'Unknown' all display the same. Group by the COALESCE expressions, or use distinct labels such as 'No mapped concept' and 'No location on file'. Same defect as the race, gender/race and race/ethnicity queries in this batch. LEFT JOINs otherwise correctly preserved; COUNT(DISTINCT) redundant.",no,high,,no,"Same GROUP BY-on-raw-column / COALESCE-in-SELECT pattern as U-048, U-064, U-107; mechanism confirmed by execution on Postgres 16. On this item, the collision cannot occur on the ethnicity axis: the standard Ethnicity vocabulary has only Hispanic or Latino and Not Hispanic or Latino, no concept named 'Unknown'. On the state axis, it would require a literal 'Unknown' value in location.state, which the data used here does not contain [verified by SELECT COUNT(*) FROM location WHERE LOWER(state) = 'unknown']. Latent mismatch; no duplicate rows produced; each count correct."
+blind_sample,U-174,expert:QueryLibrary:ohdsi_query_library,,"SELECT A.concept_id Ingredient_concept_id, A.concept_name Ingredient_concept_name, A.concept_code Ingredient_concept_code, A.concept_class_id Ingredient_concept_class, D.concept_id branded_drug_id, D.concept_name branded_drug_name, D.concept_code branded_drug_concept_code, D.concept_class_id branded_drug_concept_class FROM cdm.concept_ancestor CA, cdm.concept A, cdm.concept D WHERE CA.ancestor_concept_id = 966991 AND CA.ancestor_concept_id = A.concept_id AND CA.descendant_concept_id = D.concept_id AND D.concept_class_id = 'Branded Drug' AND (getdate() >= A.valid_start_date) AND (getdate() <= A.valid_end_date) AND (getdate() >= D.valid_start_date) AND (getdate() <= D.valid_end_date);",yes,"GETDATE() is SQL Server syntax and does not exist in Postgres — use CURRENT_DATE. Appears four times. Correct only if this is pre-translation SqlRender source; fifth SQL Server function across these batches. The rest is sound: the concept self-join under aliases A and D correctly resolves ancestor and descendant, concept_class_id = 'Branded Drug' filters the descendant side appropriately, and validity is checked on both sides — more thorough than most queries here. Minor: no standard_concept filter, so a non-standard branded concept would appear while never matching clinical data.",no,high,,no,"The only claim is GETDATE(), which is correct pre-translation SQLRender source for QueryLibrary (conceded in the primary evidence; same resolution as U-030, U-155). The query is otherwise correct: ancestor alias A is the ingredient, descendant alias D is the drug, concept_class_id = 'Branded Drug' filters the descendant side, and validity is checked on both. Absence of a standard_concept filter is a completeness note, not a defect."
+blind_sample,U-184,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_1330 AS SELECT 1330 AS analysis_id, CAST(NULL AS VARCHAR(255)) AS stratum_1, CAST(NULL AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(*) AS count_value FROM cdm.visit_detail vd JOIN cdm.observation_period op ON op.person_id = vd.person_id AND vd.visit_detail_start_date >= op.observation_period_start_date AND vd.visit_detail_start_date <= op.observation_period_end_date ;",yes,"observation_period join can fan out — a person with multiple periods covering visit_detail_start_date yields duplicate rows and inflates COUNT(*). The join is a filter and should be EXISTS. Contrast tmpach_1321, which performs the identical join on the same table safely because it counts distinct persons. Same defect as 2130, 2105, 414, 415, 405, 420, 620, 720, 827, 920, 642. Note this is likely a denominator for the 13xx family, so the inflation propagates into derived ratios while remaining invisible in either figure.",no,high,,no,"Same as U-160. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per visit_detail record and COUNT(*) is an exact record count, which is what Achilles 1330 reports. Same resolution as U-010."
+blind_sample,U-187,agent,,"WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='847630' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug1_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug1_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id='RxNorm' AND concept_code='313782' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug2_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id=cr.concept_id_1
+  WHERE cr.relationship_id='Maps to' AND cr.invalid_reason IS NULL
+),
+drug2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug2_mapped dm
+  JOIN omop.concept c ON dm.concept_id=c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id=ca.ancestor_concept_id
+  WHERE c.standard_concept='S' AND c.domain_id='Drug' AND c.invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT dr1.person_id) AS patient_count
+FROM omop.drug_exposure dr1
+JOIN drug1_concepts d1 ON dr1.drug_concept_id=d1.concept_id
+JOIN omop.drug_exposure dr2 ON dr1.person_id=dr2.person_id
+JOIN drug2_concepts d2 ON dr2.drug_concept_id=d2.concept_id
+WHERE CAST(EXTRACT(epoch FROM CAST(dr2.drug_exposure_start_date AS TIMESTAMP)-CAST(dr1.drug_exposure_start_date AS TIMESTAMP))/86400 AS BIGINT) > 0;",yes,"The self-join pairs every drug1 exposure with every drug2 exposure, and > 0 asks only whether any drug2 record falls a day or more after any drug1 record. This is the weakest form of the any-pair defect in these batches — it excludes only patients whose entire drug2 history predates their entire drug1 history, so the result is effectively a co-exposure count. Needs MIN(drug_exposure_start_date) per person per drug. Minor: the BIGINT cast rounds rather than truncates, which is inert on dates but most consequential at a > 0 threshold. Concept expansion is correct.",no,high,,no,"Any-pair sequencing pattern, resolved per the U-023 family decision: any acetaminophen exposure strictly after any Ringer's-type injectable exposure is a literal reading of ""followed by"" in the prompt; first-onset semantics are not stated, and no gap is added beyond the prompt. COUNT(DISTINCT) absorbs the join fan-out; concept sets are built correctly via Maps to and concept_ancestor; EXTRACT(epoch) on timestamp subtraction executes on Postgres, and whole-day values are unaffected by the BIGINT cast."
+blind_sample,U-193,expert:Achilles:hades_hand_written,,"CREATE TEMP TABLE tempResults_717 AS WITH rawData(stratum_id, count_value) AS ( SELECT de.drug_concept_id AS stratum_id, CAST(de.quantity AS NUMERIC) AS count_value FROM cdm.drug_exposure de JOIN cdm.observation_period op ON de.person_id = op.person_id AND de.drug_exposure_start_date >= op.observation_period_start_date AND de.drug_exposure_start_date <= op.observation_period_end_date WHERE de.quantity IS NOT NULL ), overallStats (stratum_id, avg_value, stdev_value, min_value, max_value, total) as ( select stratum_id, CAST(avg(1.0 * count_value) AS NUMERIC) as avg_value, CAST(STDDEV(count_value) AS NUMERIC) as stdev_value, min(count_value) as min_value, max(count_value) as max_value, COUNT(*) as total FROM rawData group by stratum_id ), statsView (stratum_id, count_value, total, rn) as ( select stratum_id, count_value, COUNT(*) as total, row_number() over (order by count_value) as rn FROM rawData group by stratum_id, count_value ), priorStats (stratum_id, count_value, total, accumulated) as ( select s.stratum_id, s.count_value, s.total, sum(p.total) as accumulated from statsView s join statsView p on s.stratum_id = p.stratum_id and p.rn <= s.rn group by s.stratum_id, s.count_value, s.total, s.rn ) SELECT 717 as analysis_id, CAST(o.stratum_id AS VARCHAR(255)) AS stratum_id, o.total as count_value, o.min_value, o.max_value, o.avg_value, o.stdev_value, MIN(case when p.accumulated >= .50 * o.total then count_value else o.max_value end) as median_value, MIN(case when p.accumulated >= .10 * o.total then count_value else o.max_value end) as p10_value, MIN(case when p.accumulated >= .25 * o.total then count_value else o.max_value end) as p25_value, MIN(case when p.accumulated >= .75 * o.total then count_value else o.max_value end) as p75_value, MIN(case when p.accumulated >= .90 * o.total then count_value else o.max_value end) as p90_value FROM priorStats p join overallStats o on p.stratum_id = o.stratum_id GROUP BY o.stratum_id, o.total, o.min_value, o.max_value, o.avg_value, o.stdev_value ;",yes,"ROW_NUMBER() OVER (ORDER BY count_value) lacks PARTITION BY stratum_id, unlike every other stratified instance of this template (1505, 1507, 1602, 1605, 1608). rn becomes a global ranking, so the p.rn <= s.rn accumulation in priorStats covers an arbitrary subset of each stratum's rows rather than its own cumulative distribution — every percentile is wrong, silently and within plausible bounds. Secondary: the observation_period join can fan out and inflates total since rawData is row-level; should be EXISTS. Output column is stratum_id where siblings use stratum_1.",no,high,,no,"Primary claim refuted by execution on Postgres 16: the 717 template with ROW_NUMBER() OVER (ORDER BY count_value) and with PARTITION BY stratum_id added returns identical percentiles on multi-stratum test data (medians also match percentile_disc). The priorStats self-join restricts to the same stratum_id, and the global rank is ordered by count_value, so within a stratum p.rn <= s.rn selects exactly the rows with count_value <= s.count_value; partitioning changes the numbering, not the selected set. Upstream Achilles analyses/717.sql uses the same unpartitioned ROW_NUMBER and the same stratum_id alias into #tempResults_717. Observation_period fan-out: U-010 family (CDM periods do not overlap)."
+blind_sample,U-194,expert:DrugExposureDiagnostics:dbplyr_runtime,,"SELECT ingredient_concept_id, ingredient, TRY_CAST(COUNT(*) AS INTEGER) AS n_records, 10000.0 AS n_sample, COUNT(DISTINCT row(person_id)) AS n_person, SUM(CASE WHEN (drug_exposure_id = 0.0) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_exposure_id, SUM(CASE WHEN ((person_id IS NULL) OR person_id = 0.0) THEN 1.0 ELSE 0.0 END) AS n_missing_person_id, SUM(CASE WHEN ((drug_concept_id IS NULL) OR drug_concept_id = 0.0) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_concept_id, SUM(CASE WHEN ((drug_exposure_start_date IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_exposure_start_date, SUM(CASE WHEN ((drug_exposure_end_date IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_exposure_end_date, SUM(CASE WHEN ((verbatim_end_date IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_verbatim_end_date, SUM(CASE WHEN ((drug_type_concept_id IS NULL) OR drug_type_concept_id = 0.0) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_type_concept_id, SUM(CASE WHEN ((quantity IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_quantity, SUM(CASE WHEN ((days_supply IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_days_supply, SUM(CASE WHEN ((sig IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_sig, SUM(CASE WHEN ((route_concept_id IS NULL) OR route_concept_id = 0.0) THEN 1.0 ELSE 0.0 END) AS n_missing_route_concept_id, SUM(CASE WHEN ((drug_source_value IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_source_value, SUM(CASE WHEN ((drug_source_concept_id IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_drug_source_concept_id, SUM(CASE WHEN ((route_source_value IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_route_source_value, SUM(CASE WHEN ((dose_unit_source_value IS NULL)) THEN 1.0 ELSE 0.0 END) AS n_missing_dose_unit_source_value FROM og_008_1787233087 GROUP BY ingredient_concept_id, ingredient;",yes,"Two errors. (1) n_sample is the hardcoded literal 10000.0, reported identically for every ingredient group regardless of actual size — and since grouping splits any sample across ingredients, it is wrong for essentially every row. COUNT(*) beside it does the real measurement. (2) n_missing_drug_exposure_id tests only = 0.0, omitting the IS NULL branch that every other ID column in the query includes — so a NULL primary key, the anomaly this profile exists to catch, goes uncounted. Minor: n_missing_drug_source_concept_id checks only IS NULL while sibling concept columns also test = 0, worth confirming as deliberate.",no,high,,no,"Both claims are refuted. 
+(1) n_sample = 10000.0 is the package's sampleSize parameter (default 10000), written into the summarise as n_sample = .env$sampleSize in DrugExposureDiagnostics R/checkDrugsMissing.R; og_008 is built at statement 29 of the capture as a ROW_NUMBER() OVER (ORDER BY RANDOM()) <= 10000 sample, so n_sample records the requested sample size while n_records records the realised per-ingredient count. By design, not a measurement error. 
+(2) drug_exposure_id is the NOT NULL primary key of drug_exposure, so a NULL cannot occur; the package deliberately tests = 0 for it and NULL-or-0 for foreign keys. Runtime capture confirms execution."
+blind_sample,U-197,agent,,"WITH astemizole_concepts AS (
+  SELECT concept_id FROM base.concept
+  WHERE LOWER(concept_name) = 'astemizole' 
+    AND domain_id = 'Drug'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+),
+norethindrone_concepts AS (
+  SELECT concept_id FROM base.concept
+  WHERE LOWER(concept_name) = 'norethindrone' 
+    AND domain_id = 'Drug'
+    AND standard_concept = 'S'
+    AND invalid_reason IS NULL
+),
+astemizole_patients AS (
+  SELECT DISTINCT person_id FROM base.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM astemizole_concepts)
+),
+norethindrone_patients AS (
+  SELECT DISTINCT person_id FROM base.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM norethindrone_concepts)
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM (
+  SELECT person_id FROM astemizole_patients
+  UNION
+  SELECT person_id FROM norethindrone_patients
+) u
+LIMIT 1000;",no,"Valid, but exact ingredient-name matching against drug_concept_id — which holds clinical drug products — means both concept sets will be empty and the query returns 0 silently. Same defect as the other exact-name drug queries in this batch; needs ingredient concept IDs with concept_ancestor expansion. Compounded by astemizole having been withdrawn in 1999, so a 0 result is ambiguous between lookup failure and genuine absence. Triple deduplication, no-op LIMIT.",yes,high,concept_ancestor expansion,yes,"Exact concept_name match returns only the RxNorm ingredient concepts for astemizole and norethindrone; drug_exposure.drug_concept_id holds clinical drug products, so without concept_ancestor expansion the IN sets match no exposures, and the query returns 0 silently. Three of the four agent answers to this prompt in the corpus expand via concept_ancestor. Astemizole's 1999 withdrawal makes the 0 indistinguishable from genuine absence. Primary label corrected to agree with the primary evidence and the second rater."
+blind_sample,U-198,expert:QueryLibrary:ohdsi_query_library,,"SELECT A.concept_id Ingredient_concept_id, A.concept_Name Ingredient_name, A.concept_Code Ingredient_concept_code, A.concept_Class_id Ingredient_concept_class, D.concept_id Generic_concept_id, D.concept_Name Generic_name, D.concept_Code Generic_concept_code, D.concept_class_id Generic_concept_class FROM cdm.concept_ancestor CA, cdm.concept A, cdm.concept D WHERE CA.ancestor_concept_id = 966991 AND CA.ancestor_concept_id = A.concept_id AND CA.descendant_concept_id = D.concept_id AND D.concept_class_id = 'Clinical Drug' AND (getdate() >= A.valid_start_date) AND (getdate() <= A.valid_end_date) AND (getdate() >= D.valid_start_date) AND (getdate() <= D.valid_end_date);",yes,"GETDATE() is SQL Server syntax and does not exist in Postgres — use CURRENT_DATE. Appears four times; sixth SQL Server function across these batches. Correct only if this is pre-translation SqlRender source. The rest is sound and is the 'Clinical Drug' counterpart to the 'Branded Drug' query on the same seed: the concept self-join correctly resolves ancestor and descendant, and validity is checked on both sides. Clinical Drug is the more useful level here, since it is what populates drug_exposure.drug_concept_id. Minor: no standard_concept filter.",no,high,,no,"Only claim is GETDATE(), which is correct pre-translation SqlRender source for QueryLibrary (conceded in the primary evidence; same resolution as U-030, U-155, U-174). The query is otherwise correct: ancestor alias A is the ingredient, descendant alias D is the drug, concept_class_id = 'Clinical Drug' filters the descendant side, and validity is checked on both. Absence of a standard_concept filter is a completeness note, not a defect."
+blind_sample,U-201,expert:Achilles:hades_hand_written,,"CREATE TABLE scratch.tmpach_805 AS SELECT 805 AS analysis_id, CAST(o.observation_concept_id AS VARCHAR(255)) AS stratum_1, CAST(o.observation_type_concept_id AS VARCHAR(255)) AS stratum_2, CAST(NULL AS VARCHAR(255)) AS stratum_3, CAST(NULL AS VARCHAR(255)) AS stratum_4, CAST(NULL AS VARCHAR(255)) AS stratum_5, COUNT(o.person_id) AS count_value FROM cdm.observation o JOIN cdm.observation_period op ON o.person_id = op.person_id AND o.observation_date >= op.observation_period_start_date AND o.observation_date <= op.observation_period_end_date GROUP BY o.observation_concept_id, o.observation_type_concept_id;",yes,"observation_period join can fan out — a person with multiple periods covering observation_date yields duplicate rows, and COUNT(o.person_id) (equivalent to COUNT(*) since person_id is NOT NULL) counts them all. Should be EXISTS. Direct analogue of tmpach_405 on conditions; contrast tmpach_800, which is safe on the same table because it counts distinct persons. Minor: COUNT(o.person_id) reads as a patient count but is a record count. Cross-tabulating concept against a well-populated type concept means inflated cells present as a plausible distribution rather than an obvious anomaly.",no,high,,no,"Direct analogue of U-037. CDM v5.4 convention: OBSERVATION_PERIOD records for a person do not overlap, so the in-observation join matches at most one period per observation record and COUNT(o.person_id) is an exact record count, which is what Achilles 805 reports. Same resolution as U-010."
+blind_sample,U-203,agent,,"WITH drug1_source AS (
+  SELECT * FROM omop.drug_exposure WHERE drug_concept_id = 313782
+),
+drug1_mapped AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id = 313782
+),
+drug1_concepts AS (
+  SELECT concept_id FROM drug1_mapped
+),
+drug2_source AS (
+  SELECT * FROM omop.drug_exposure WHERE drug_concept_id = 1483571
+),
+drug2_mapped AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id = 1483571
+),
+drug2_concepts AS (
+  SELECT concept_id FROM drug2_mapped
+),
+expos1 AS (
+  SELECT person_id, drug_exposure_start_date::date AS date1
+  FROM omop.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM drug1_concepts)
+),
+expos2 AS (
+  SELECT person_id, drug_exposure_start_date::date AS date2
+  FROM omop.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM drug2_concepts)
+),
+pairs AS (
+  SELECT DISTINCT e1.person_id
+  FROM expos1 e1
+  JOIN expos2 e2 ON e1.person_id = e2.person_id
+  WHERE CAST(
+    EXTRACT(epoch FROM (
+      CAST(e2.date2 AS TIMESTAMP) - CAST(e1.date1 AS TIMESTAMP)
+    )) / 86400 AS BIGINT
+  ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;",yes,"Two errors. (1) <= 30 on the signed difference e2.date2 - e1.date1 has no lower bound, so every drug2 exposure preceding drug1 — by any interval — satisfies it. Combined with the any-pair self-join this is effectively a co-exposure count, not a 30-day window. Use ABS(e2.date2 - e1.date1) <= 30; the EXTRACT(epoch ...) chain is also unnecessary on date operands. (2) 313782 and 1483571 are RxNorm concept codes, used elsewhere in these batches as concept_code values, but here fed directly into ancestor_concept_id as OMOP concept IDs — separate namespaces, yielding an empty concept set and a silent 0. Also: drug1_source and drug2_source are defined and never used.",no,high,,yes,"Two defects. 
+(1) The window test is the signed difference date2 - date1 <= 30 with no lower bound, so any docusate exposure before the acetaminophen exposure, at any interval, qualifies; the prompt's ""within 30 days"" requires ABS(difference) <= 30 or a two-sided bound. This is a mis-implemented window, not the any-pair interpretation question.
+(2) 313782 and 1483571 are RxNorm concept codes (used as concept_code under vocabulary 'RxNorm' in U-047 and U-187) but are passed here as OMOP concept IDs to concept_ancestor, so the concept sets do not correspond to the prompted drugs and the query returns a silent, wrong number. drug1_source/drug2_source are dead code. Vocabulary not re-verified online; the code/ID mismatch is evidenced by the batch-internal usage."
+blind_sample,U-205,agent,,"WITH condition_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '59621000'
+),
+condition_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM condition_source cs JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1 WHERE cr.relationship_id = 'Maps to'
+),
+condition_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM condition_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.domain_id = 'Condition' AND c.standard_concept = 'S'
+),
+condition_occurrences AS (
+  SELECT co.person_id, co.condition_start_date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN condition_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+drug_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'RxNorm' AND concept_code = '198509'
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id FROM drug_source ds JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1 WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept c ON dm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.domain_id = 'Drug' AND c.standard_concept = 'S'
+),
+drug_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure de
+  JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT c.person_id) AS patient_count
+FROM condition_occurrences c
+JOIN drug_exposures d ON c.person_id = d.person_id
+WHERE d.start_date > c.start_date
+  AND CAST(EXTRACT(epoch FROM CAST(d.start_date AS TIMESTAMP) - CAST(c.start_date AS TIMESTAMP)) / 86400 AS BIGINT) > 30;",yes,"The join pairs every matching condition occurrence with every matching drug exposure, so > 30 is satisfied whenever any drug record falls 30+ days after any condition record — true regardless of true ordering for patients with repeated records of either. Result is closer to co-occurrence than sequencing; needs MIN(start_date) per person on both sides, plus an upper bound. Note the explicit d.start_date > c.start_date guard means this avoids the unbounded-negative defect seen in the <= 30 variant elsewhere in this batch. Secondary: no invalid_reason IS NULL on either seed or either concept_relationship join; the EXTRACT(epoch ...) chain is valid but equivalent to plain date subtraction.",no,high,,no,"Same resolution as U-066 and U-114. Any-pair sequencing pattern, resolved per the U-023 family decision: any bisacodyl exposure more than 30 days after any essential hypertension record is a literal reading of the prompt, which explicitly asks for ""more than 30 days after being diagnosed""; first-onset semantics are not stated. The explicit d.start_date > c.start_date guard avoids the unbounded-negative defect of U-203. COUNT(DISTINCT) absorbs the join fan-out; EXTRACT(epoch) on timestamp subtraction executes on Postgres. Missing invalid_reason filters do not change results on the current vocabulary."
+blind_sample,U-206,expert:DashboardExport:darwin_hand_written,,"INSERT INTO results.achilles_results SELECT 730 as analysis_id, CAST(co.drug_concept_id AS VARCHAR(255)) AS stratum_1, cast(null as varchar(255)) AS stratum_2, cast(null as varchar(255)) as stratum_3, cast(null as varchar(255)) as stratum_4, cast(null as varchar(255)) as stratum_5, c.DRC as count_value FROM cdm.drug_exposure co JOIN ( SELECT ca.ancestor_concept_id AS concept_id, COUNT(*) AS DRC FROM cdm.drug_exposure co JOIN cdm.concept_ancestor ca ON ca.descendant_concept_id = co.drug_concept_id GROUP BY ca.ancestor_concept_id ) c ON c.concept_id = co.drug_concept_id GROUP BY co.drug_concept_id, c.DRC ;",yes,"The outer join to drug_exposure is redundant — the subquery already produces the final result, and joining it back multiplies rows only for the GROUP BY to collapse them, at the cost of an extra scan of the largest CDM table. It also changes the result: being an inner join, it drops any ancestor with descendant records but no direct exposures. Since drug_exposure.drug_concept_id holds clinical drug products, that eliminates nearly every ingredient- and class-level concept — the rows this rollup exists to report. Worse here than in the equivalent tmpach_430 on conditions. Select directly from the subquery. Minor: the co alias is reused across nesting levels and appears copied from the condition version.",no,high,,no,"Same resolution as U-134. DashboardExport header: ""730 Number of descendant drug exposure records, by drug_concept_id"". The inner subquery computes a correct DRC per ancestor; the outer join back to drug_exposure filters to concepts that appear in the data, and the GROUP BY restores one row per concept, so reported DRC values are correct. Because exposures are product-level, this excludes most ingredient- and class-level ancestors, a larger effect than on conditions, but whether those should be reported is an intent question the header does not settle; ""by drug_concept_id"" reads as per occurring concept. A redundant join is a cost issue, not a correctness one."
+blind_sample,U-207,expert:PatientProfiles:dbplyr_runtime,,"CREATE TEMPORARY TABLE og_029_1787233322 AS SELECT tmp_005_og_028_1787233322.*, domain_id FROM tmp_005_og_028_1787233322 LEFT JOIN ( SELECT concept_id, LOWER(domain_id) AS domain_id FROM concept ) RHS ON (tmp_005_og_028_1787233322.concept_id = RHS.concept_id);",yes,"domain_id is unqualified while the left side is expanded with .*. If tmp_005_og_028_1787233322 carries its own domain_id — likely, since the subquery exists specifically to produce a lowercased copy for downstream comparison, as used by og_038_1787233322 and og_003_1787233039 — the reference is ambiguous and Postgres rejects it, and CREATE TABLE AS would also fail on a duplicate column name. Qualify as RHS.domain_id. Same defect as og_016_1787233322 in this batch. The LEFT JOIN itself is correct and does consume a right-side column.",no,high,,no,"Same resolution as U-100. Checked in patient_profiles_runtime.sql: the left table tmp_005_og_028 is a two-column R upload (line 1455) without domain_id; this join exists to attach it, so the unqualified domain_id refers only to the RHS subquery and is not ambiguous. dbplyr qualifies only columns present on both sides. Runtime capture confirms execution on DuckDB, and the following statement (og_030) filters a single og_029.domain_id column."
+blind_sample,U-216,expert:DrugUtilisation:dbplyr_runtime,,"CREATE TABLE main.tmp_039_main AS SELECT cohort_definition_id, person_id AS subject_id, drug_exposure_start_date AS cohort_start_date, drug_exposure_end_date AS cohort_end_date FROM drug_exposure INNER JOIN og_233_1787233511 ON (drug_exposure.drug_concept_id = og_233_1787233511.drug_concept_id);",no,"Valid; third instance of this cohort-materialisation shape in the batch. cohort_definition_id resolves from the right-hand table. Same three things to confirm as the siblings: uniqueness of that table on (drug_concept_id, cohort_definition_id), since duplicates fan out invisibly into a cohort table; absence of era collapsing, leaving one overlapping entry per exposure record; and NULL drug_exposure_end_date producing NULL cohort_end_date. Note the target name matches the earlier tmp_039_main built from og_229_1787233510 — a re-run collision or silent replacement risk depending on orchestration.",yes,high,,no,"First step of DrugUtilisation's cohort-generation pipeline, checked in drug_utilisation_runtime.sql. The three points flagged for confirmation are all handled by the immediately following statements: statement 740 drops NULL start dates, COALESCEs NULL cohort_end_date to cohort_start_date, drops start > end rows and trims entries to the observation period; the subsequent era-collapse step (same pattern as statement 677) merges overlapping entries per subject. og_233 is a package-built two-column codelist upload (drug_concept_id, cohort_definition_id). The earlier tmp_039_main (from og_229) was dropped before statement 739, and the runtime capture confirms the CREATE succeeded, so no name collision occurred."
+blind_sample,U-217,agent,,"WITH essential_hypertension_concept AS (
+    SELECT c.concept_id
+    FROM concept c
+    WHERE LOWER(c.concept_name) = 'essential hypertension'
+      AND c.domain_id = 'Condition'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+    UNION
+    SELECT ca.descendant_concept_id
+    FROM concept_ancestor ca
+    JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+    WHERE LOWER(c.concept_name) = 'essential hypertension'
+      AND c.domain_id = 'Condition'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+), impacted_molars_concept AS (
+    SELECT c.concept_id
+    FROM concept c
+    WHERE LOWER(c.concept_name) = 'impacted molars'
+      AND c.domain_id = 'Condition'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+    UNION
+    SELECT ca.descendant_concept_id
+    FROM concept_ancestor ca
+    JOIN concept c ON ca.ancestor_concept_id = c.concept_id
+    WHERE LOWER(c.concept_name) = 'impacted molars'
+      AND c.domain_id = 'Condition'
+      AND c.standard_concept = 'S'
+      AND c.invalid_reason IS NULL
+), eh_condition_occurrence AS (
+    SELECT co.person_id, co.condition_start_date
+    FROM base.condition_occurrence co
+    WHERE co.condition_concept_id IN (SELECT concept_id FROM essential_hypertension_concept)
+), im_condition_occurrence AS (
+    SELECT co.person_id, co.condition_start_date
+    FROM base.condition_occurrence co
+    WHERE co.condition_concept_id IN (SELECT concept_id FROM impacted_molars_concept)
+)
+SELECT COUNT(DISTINCT eh.person_id) AS person_count
+FROM eh_condition_occurrence eh
+JOIN im_condition_occurrence im ON eh.person_id = im.person_id
+WHERE im.condition_start_date > eh.condition_start_date
+LIMIT 1000;",yes,"The join pairs every hypertension occurrence with every impacted-molars occurrence, so im.condition_start_date > eh.condition_start_date holds whenever any dental record follows any hypertension record — true regardless of true ordering for a chronic, repeatedly-coded condition. Needs MIN(condition_start_date) per person per condition. Separately, = 'impacted molars' is an exact plural match that SNOMED likely does not use — fourth query in this batch with that unverified phrase — so the concept set is probably empty and the query returns 0 silently. The UNION concept-set structure is otherwise sound, if redundant given level-0 self rows in concept_ancestor.",no,high,,no,"Any-pair sequencing pattern, resolved per the U-023 family decision: any impacted-molars record after any essential hypertension record is a literal reading of ""followed by""; first-onset semantics are not stated. COUNT(DISTINCT) absorbs the join fan-out. The exact name match 'impacted molars' is not an empty set: prompts in this corpus are generated verbatim from the dataset's concept names, and ""Impacted molars"" appears as the condition name in 242 prompts, so the concept exists under that exact name. Descendant expansion is present; the UNION with the direct lookup is redundant but harmless."
+blind_sample,U-218,agent,,"WITH cond1_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '59621000'
+),
+cond1_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond1_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond1_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond1_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition'
+),
+cond1_occurrences AS (
+  SELECT co.person_id, co.condition_start_date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN cond1_concepts cc ON co.condition_concept_id = cc.concept_id
+),
+cond2_source AS (
+  SELECT concept_id FROM omop.concept WHERE vocabulary_id = 'SNOMED' AND concept_code = '49436004'
+),
+cond2_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM cond2_source cs
+  JOIN omop.concept_relationship cr ON cs.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+cond2_concepts AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM cond2_mapped cm
+  JOIN omop.concept c ON cm.concept_id = c.concept_id
+  JOIN omop.concept_ancestor ca ON c.concept_id = ca.ancestor_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition'
+),
+cond2_occurrences AS (
+  SELECT co.person_id, co.condition_start_date AS start_date
+  FROM omop.condition_occurrence co
+  JOIN cond2_concepts cc ON co.condition_concept_id = cc.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM cond1_occurrences a
+JOIN cond2_occurrences b ON a.person_id = b.person_id
+WHERE b.start_date > a.start_date
+  AND CAST(EXTRACT(epoch FROM b.start_date - a.start_date) / 86400 AS BIGINT) >= 30
+LIMIT 1000;",yes,"EXTRACT(epoch FROM b.start_date - a.start_date) is invalid — both operands are DATE, so the subtraction yields an integer and EXTRACT(epoch FROM integer) has no valid form. The query does not plan. Sibling queries in these batches cast to TIMESTAMP first, which makes the same construction legal; here the casts are absent. b.start_date - a.start_date >= 30 replaces the whole expression. Separately, the join is an any-pair test — >= 30 is satisfied whenever any cond2 record follows any cond1 record by 30+ days, regardless of true ordering — so it needs MIN(start_date) per person per condition. Minor: no invalid_reason IS NULL on either seed or either relationship join.",no,high,,yes,"Two defects. 
+(1) EXTRACT(epoch FROM b.start_date - a.start_date) on two DATE operands: executed on Postgres 16, DATE - DATE yields an integer and EXTRACT(epoch FROM integer) raises an error, so the query does not run; sibling queries cast to TIMESTAMP first. 
+(2) Direction reversed relative to the prompt: cond1 is essential hypertension (59621000), and cond2 is atrial fibrillation (49436004), and the WHERE requires the AF record after the hypertension record, whereas the prompt asks for hypertension more than 30 days after AF. The any-pair point is moot given (1) and is resolved as no, per the U-023 family, in any case."
+blind_sample,U-220,expert:DrugExposureDiagnostics:dbplyr_runtime,,"CREATE TEMPORARY TABLE og_006_1787233087 AS SELECT og_004_1787233086.*, dose_form FROM og_004_1787233086 LEFT JOIN og_005_1787233086 ON (og_004_1787233086.concept_id = og_005_1787233086.concept_id);",yes,"Propagates the og_004_1787233086 defect rather than introducing a new one. og_004 is drug_strength-shaped and not unique on concept_id, and its own four FULL JOINs keyed on that column already cross-multiplied combination products (2 ingredients yielding 32 rows). This join attaches dose_form identically to every duplicated row, making the corrupted structure appear complete. Fixing og_004 to key on the drug/ingredient pair resolves this too. Secondary: dose_form is unqualified while the left side is expanded with .* — ambiguous, and a duplicate column name for CREATE TABLE AS, if og_004 also carries it.",no,high,,no,"Depends on the U-153 premise, which was refuted: og_003/og_004 are unique on concept_id because the drug_strength join is filtered to the single ingredient (statement 6), so no cross-multiplication propagates. og_005 (statement 14) is a two-column package upload (concept_id, dose_form) keyed on concept_id, so this LEFT JOIN is one-to-at-most-one. dose_form is not on og_004 (column list at statement 10), so the unqualified reference is not ambiguous; dbplyr qualifies only shared columns. Runtime capture confirms execution."
+expert_units,U04,concept_standardization.standard_concept_value_validation,"Invalid standard_concept values: ['STANDARD']. Valid values are 'S', 'C', or NULL.","CREATE TEMPORARY TABLE og_003_1787233461 AS SELECT q01.* FROM ( SELECT concept_id, concept_name, LOWER(domain_id) AS domain_id, vocabulary_id, concept_class_id, CASE WHEN ((standard_concept IS NULL)) THEN 'non-standard' WHEN (standard_concept = 'C') THEN 'classification' WHEN (standard_concept = 'S') THEN 'standard' ELSE TRY_CAST(standard_concept AS TEXT) END AS standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason FROM concept ) q01 WHERE (standard_concept IN ('standard')) AND (domain_id IN ('condition'));",false_positive,"CREATE TEMPORARY TABLE og_003_1787233461 AS
+  SELECT q01.* FROM (
+    SELECT concept_id, ...,
+      CASE WHEN standard_concept IS NULL THEN 'non-standard'
+           WHEN standard_concept = 'C'   THEN 'classification'
+           WHEN standard_concept = 'S'   THEN 'standard'
+           ELSE TRY_CAST(standard_concept AS TEXT) END AS standard_concept,
+      ...
+    FROM concept ) q01
+  WHERE (standard_concept IN ('standard')) AND (domain_id IN ('condition'));
+
+The outer WHERE filters q01.standard_concept, a CASE alias that maps S to 'standard', C to 'classification', and NULL to 'non-standard '; 'standard' is the correct value for that derived column, not a comparison with the CDM column, so results are correct.",out_of_scope,high,"CASE CAST transformation to descriptive labels, not standard OHDSI framing but due to pipeline rather than true misuse.",false_positive,"Same mechanism as P009. The inner query q01 rewrites standard_concept with a CASE mapping 'S' to 'standard', 'C' to 'classification ', and NULL to 'non-standard', keeping the column name; the outer WHERE standard_concept IN ('standard') filters that rewritten column, where 'standard' is the correct value. The second rater's evidence concurs on the facts (""CASE CAST transformation to descriptive labels ... rather than true misuse"") and differs only in label: it treats the dbplyr-generated rewrite as ""pipeline"" and so out_of_scope. Under the protocol, out_of_scope applies only when the flagged object is a non-CDM scratch/results table or column (Q2); here the flagged object is the CDM column standard_concept read from the CDM concept table, so the finding is in scope and Q3 resolves it as false_positive."
+expert_units,U05,concept_standardization.standard_concept_value_validation,"Invalid standard_concept values: ['STANDARD']. Valid values are 'S', 'C', or NULL.","CREATE TEMPORARY TABLE og_028_1787232977 AS SELECT q01.* FROM ( SELECT concept_id, concept_name, LOWER(domain_id) AS domain_id, vocabulary_id, concept_class_id, CASE WHEN ((standard_concept IS NULL)) THEN 'non-standard' WHEN (standard_concept = 'C') THEN 'classification' WHEN (standard_concept = 'S') THEN 'standard' ELSE TRY_CAST(standard_concept AS TEXT) END AS standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason FROM concept ) q01 WHERE (standard_concept IN ('standard')) AND (domain_id IN ('condition'));",false_positive,"Same approach as U04, but with a different table from og_028_1787232977 instead of og_003_1787233461.",out_of_scope,high,"CASE CAST transformation to descriptive labels, not standard OHDSI framing but due to pipeline rather than true misuse.",false_positive,"Same SQL as U04, apart from the temp table name (og_028 for og_003); same resolution. The outer WHERE standard_concept IN ('standard') filters the CASE-rewritten column where 'standard' is the correct value; the CDM column is only compared with 'S' and 'C' inside the CASE. The second rater's evidence concurs on the facts (""rather than true misuse"") and differs only on scope; the flagged object is the CDM column standard_concept read from the CDM concept table, so it is in scope under protocol Q2 and false_positive under Q3."
+expert_units,U06,concept_standardization.standard_concept_value_validation,"Invalid standard_concept values: ['STANDARD']. Valid values are 'S', 'C', or NULL.","CREATE TEMPORARY TABLE og_200_1787233360 AS SELECT q01.* FROM ( SELECT concept_id, concept_name, LOWER(domain_id) AS domain_id, vocabulary_id, concept_class_id, CASE WHEN ((standard_concept IS NULL)) THEN 'non-standard' WHEN (standard_concept = 'C') THEN 'classification' WHEN (standard_concept = 'S') THEN 'standard' ELSE TRY_CAST(standard_concept AS TEXT) END AS standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason FROM concept ) q01 WHERE (standard_concept IN ('standard')) AND (domain_id IN ('condition'));",false_positive,"Same SQL as U04 and U05, apart from the temp table name. The outer WHERE filters the CASE alias q01.standard_concept, where 'standard' is the correct value.",true_positive,high,"CASE CAST transformation to descriptive labels, not standard OHDSI framing but due to pipeline rather than true misuse.",false_positive,"Same SQL as U04 and U05, apart from the temp table name (og_200); same resolution. The outer WHERE standard_concept IN ('standard') filters the CASE-rewritten column where 'standard' is the correct value; the CDM column is only compared with 'S' and 'C' inside the CASE. og_200 is consumed correctly downstream in the same capture (statement 68 onward, see U-077). The second rater's evidence is identical to U04/U05 and states ""rather than true misuse"", which contradicts the true_positive label on this row; treated as a labelling slip. In scope under protocol Q2 (CDM column read from the CDM concept table), false_positive under Q3."
+agent_warnings,AW047,domain_specific.person_birth_field_validation,year_of_birth = 2126 is above maximum value 2026,SELECT COUNT(DISTINCT person_id) AS patient_count FROM omop.person WHERE year_of_birth = 2126;,underclaimed,"year_of_birth = 2126 is 100 years beyond the current year; no person record can match, so the query returns 0 regardless of data.",advisory_appropriate,high,,advisory_appropriate,"A11 (2026-11-11): the primary rater withdrew 'underclaimed'. Its evidence ('no person record can match, so the query returns 0 regardless of data') assumed calendar-true birth years and was not checked against the source database. All 167 covered entries answer the question 'Number of patients born in year YYYY' (YYYY from 2077 to 2126) with exactly that filter, so the SQL is faithful to the request; birth years in that range are what a date-shifted database holds (MIMIC-IV shifts dates to 2100-2200). The finding states a fact about the literal and is advisory, which is the second rater's independent label."

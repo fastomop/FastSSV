@@ -1,0 +1,34 @@
+{
+  "U01": {
+    "pattern_id": "P004",
+    "template_key": "with w as ( select person_gender.person_id, gender, period_length from ( select person.person_id , concept_name as gender from ( select person_id, min(observation_period_start_date) as first_observation_date from cdm.observation_period group by person_id ) as person_first_observation inner join cdm.person on person_first_observation.person_id = person.person_id inner join cdm.concept on concept.concept_id = person.gender_concept_id where year_of_birth is not null ) as person_gender inner join ( select person_id, datediff(day,observation_period_start_date,observation_period_end_date) + N as period_length from cdm.observation_period ) as person_period_length on person_period_length.person_id = person_gender.person_id ) select ordered_data.gender, count(*) as observation_periods_cnt, min(period_length) as min_period, max(period_length) as max_period, round(avg( period_length ), N) as avg_period, round(stdev( period_length ), N) as stdev_period, min(case when order_nr < .N * population_size then N else period_length end) as percentile_25, min(case when order_nr < .N * population_size then N else period_length end) as median, min(case when order_nr < .N * population_size then N else period_length end) as percentile_75 from ( select gender, period_length as period_length, row_number() over (partition by gender order by period_length) as order_nr from w ) as ordered_data inner join ( select gender, count(*) as population_size from w group by gender ) as population_sizes on ordered_data.gender = population_sizes.gender group by ordered_data.gender;"
+  },
+  "U02": {
+    "pattern_id": "P008",
+    "template_key": "select a.concept_id drug_concept_id, a.concept_name drug_name, a.concept_code drug_concept_code, d.concept_id dose_form_concept_id, d.concept_name dose_form_concept_name, d.concept_code dose_form_concept_code from cdm.concept_relationship cr, cdm.concept a, cdm.concept d where (getdate() >= cr.valid_start_date) and (getdate() <= cr.valid_end_date) and cr.concept_id_1 = a.concept_id and cr.concept_id_2 = d.concept_id and cr.concept_id_1 = N and cr.relationship_id = 'S' and cr.relationship_id = N and a.concept_class_id ='S' and a.vocabulary_id = 'S' ;"
+  },
+  "U03": {
+    "pattern_id": "P008",
+    "template_key": "select distinct ingredient.concept_id as ingredient_concept_id, ingredient.concept_name as ingredient_concept_name, ingredient.concept_code as ingredient_concept_code from cdm.concept ingredient, cdm.concept_ancestor snomed, cdm.concept_ancestor ind, cdm.concept_relationship r where snomed.ancestor_concept_id = N and snomed.descendant_concept_id = r.concept_id_1 and concept_id_2 = ind.ancestor_concept_id and r.relationship_id in (N, N) and r.relationship_id in ( 'S', 'S') and ind.descendant_concept_id = ingredient.concept_id and ingredient.concept_level = N and ingredient.vocabulary_id = 'S' and (getdate() >= ingredient.valid_start_date) and (getdate() <= ingredient.valid_end_date);"
+  },
+  "U04": {
+    "pattern_id": "P009",
+    "template_key": "create temporary table og_003_1787233461 as select q01.* from ( select concept_id, concept_name, lower(domain_id) as domain_id, vocabulary_id, concept_class_id, case when ((standard_concept is null)) then 'S' when (standard_concept = 'S') then 'S' when (standard_concept = 'S') then 'S' else try_cast(standard_concept as text) end as standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason from concept ) q01 where (standard_concept in ('S')) and (domain_id in ('S'));"
+  },
+  "U05": {
+    "pattern_id": "P009",
+    "template_key": "create temporary table og_028_1787232977 as select q01.* from ( select concept_id, concept_name, lower(domain_id) as domain_id, vocabulary_id, concept_class_id, case when ((standard_concept is null)) then 'S' when (standard_concept = 'S') then 'S' when (standard_concept = 'S') then 'S' else try_cast(standard_concept as text) end as standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason from concept ) q01 where (standard_concept in ('S')) and (domain_id in ('S'));"
+  },
+  "U06": {
+    "pattern_id": "P009",
+    "template_key": "create temporary table og_200_1787233360 as select q01.* from ( select concept_id, concept_name, lower(domain_id) as domain_id, vocabulary_id, concept_class_id, case when ((standard_concept is null)) then 'S' when (standard_concept = 'S') then 'S' when (standard_concept = 'S') then 'S' else try_cast(standard_concept as text) end as standard_concept, concept_code, valid_start_date, valid_end_date, invalid_reason from concept ) q01 where (standard_concept in ('S')) and (domain_id in ('S'));"
+  },
+  "U07": {
+    "pattern_id": "P010",
+    "template_key": "select d.drug_concept_id, avg(c.paid_by_patient - c.paid_patient_copay) as avg_out_pocket_cost from cdm.cost c join cdm.drug_exposure d on d.drug_exposure_id = c.cost_event_id where d.drug_exposure_id = c.cost_event_id and (c.paid_by_patient - c.paid_patient_copay) > N and d.drug_concept_id in (N, N, N) group by d.drug_concept_id;"
+  },
+  "U08": {
+    "pattern_id": "P010",
+    "template_key": "select sum(isnull(c.total_paid, N)) as total_cost4era from cdm.drug_exposure e, cdm.cost c where exists ( select N from cdm.drug_era r, cdm.concept_ancestor m where r.drug_era_id = N and r.person_id = e.person_id and r.drug_concept_id = m.ancestor_concept_id and e.drug_concept_id = m.descendant_concept_id and (e.drug_exposure_start_date >= r.drug_era_start_date) and (e.drug_exposure_start_date <= r.drug_era_end_date) ) and e. drug_exposure_id = c.cost_event_id;"
+  }
+}

@@ -149,7 +149,7 @@ FastSSV is described and evaluated in *FastSSV: Deterministic Semantic Validatio
 | [`study1`](https://github.com/fastomop/fastSSV/tree/study1) | 157 | the version evaluated in both studies |
 | [`study-r4`](https://github.com/fastomop/fastSSV/tree/study-r4) | 85 | the source-audited revision, re-run on both studies |
 
-Release 0.4.0 is the revised 85-rule set plus later fixes. The study kit (corpora, protocols, labelled adjudication sheets, annotation tools, the Study 2 harness and the analysis code) is the `fastssv-study-kit.tar.gz` archive attached to the [`study-r4` release](https://github.com/fastomop/fastSSV/releases/tag/study-r4). To cite the software, see [CITATION.cff](CITATION.cff).
+Release 0.4.0 is the revised 85-rule set plus later fixes. The study kit (corpora, protocols, labelled adjudication sheets, annotation tools, the Study 2 harness and the analysis code) is in [`study-kit/`](study-kit/). To cite the software, see [CITATION.cff](CITATION.cff).
 
 ## License
 

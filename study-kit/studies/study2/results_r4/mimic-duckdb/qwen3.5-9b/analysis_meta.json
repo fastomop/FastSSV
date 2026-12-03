@@ -1,0 +1,243 @@
+{
+  "date": "2026-11-14T02:12:33",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.11",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+  "command": "studies/study2/analyze_study2.py studies/study2/results_r4/mimic-duckdb/qwen3.5-9b/records.jsonl",
+  "inputs": {
+    "studies/study2/results_r4/mimic-duckdb/qwen3.5-9b/records.jsonl": "65bc55e5ea0ea09e7391f4ac7f1f0966e20c2da4ab0673c1b27baee8aacd7eab",
+    "<repo>/studies/study2/gold_results_mimic_duckdb.json": "5817c5b82a9497f0139e75f6ffa46967786f20ba56a3bc8e91a261c01b998483"
+  },
+  "study": "S2_analysis",
+  "endpoint": "mimic-duckdb",
+  "records": "studies/study2/results_r4/mimic-duckdb/qwen3.5-9b/records.jsonl",
+  "n_questions": 285,
+  "n_clusters": 45,
+  "cluster_unit": "template",
+  "arms": {
+    "A0": {
+      "correct_all": 0.056140350877192984,
+      "correct_base": 0.056140350877192984,
+      "executes": 0.45614035087719296,
+      "silent_wrong": 0.4,
+      "mean_rounds": 0.0,
+      "final_failures": 155,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A1": {
+      "correct_all": 0.11929824561403508,
+      "correct_base": 0.11929824561403508,
+      "executes": 0.7368421052631579,
+      "silent_wrong": 0.6175438596491228,
+      "mean_rounds": 0.9438596491228071,
+      "final_failures": 75,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2": {
+      "correct_all": 0.36140350877192984,
+      "correct_base": 0.36140350877192984,
+      "executes": 0.7789473684210526,
+      "silent_wrong": 0.41754385964912283,
+      "mean_rounds": 1.5894736842105264,
+      "final_failures": 63,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A3": {
+      "correct_all": 0.3719298245614035,
+      "correct_base": 0.3719298245614035,
+      "executes": 0.8105263157894737,
+      "silent_wrong": 0.43859649122807015,
+      "mean_rounds": 1.6140350877192982,
+      "final_failures": 54,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2e": {
+      "correct_all": 0.12280701754385964,
+      "correct_base": 0.12280701754385964,
+      "executes": 0.7789473684210526,
+      "silent_wrong": 0.656140350877193,
+      "mean_rounds": 0.8666666666666667,
+      "final_failures": 63,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A2E": {
+      "correct_all": 0.11578947368421053,
+      "correct_base": 0.11578947368421053,
+      "executes": 0.712280701754386,
+      "silent_wrong": 0.5964912280701754,
+      "mean_rounds": 0.8350877192982457,
+      "final_failures": 82,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    },
+    "A4": {
+      "correct_all": 0.11578947368421053,
+      "correct_base": 0.11578947368421053,
+      "executes": 0.7263157894736842,
+      "silent_wrong": 0.6105263157894737,
+      "mean_rounds": 0.8666666666666667,
+      "final_failures": 78,
+      "final_timeouts_known": 0,
+      "any_round_timeouts": 0,
+      "output_truncated": 6,
+      "context_budget_stops": 0,
+      "public_prefix_final": 0
+    }
+  },
+  "contrasts": {
+    "A2-A1": {
+      "status": "confirmatory",
+      "rd": 0.24210526315789474,
+      "ci": [
+        0.11486486486486487,
+        0.3673469387755102
+      ],
+      "b": 75,
+      "c": 6,
+      "mde": 0.08850000000000006
+    },
+    "A3-A1": {
+      "status": "confirmatory",
+      "rd": 0.25263157894736843,
+      "ci": [
+        0.128,
+        0.36923076923076925
+      ],
+      "b": 75,
+      "c": 3,
+      "mde": 0.08650000000000006
+    },
+    "A1-A0": {
+      "status": "exploratory",
+      "rd": 0.06315789473684211,
+      "ci": [
+        0.027972027972027972,
+        0.10526315789473684
+      ],
+      "b": 18,
+      "c": 0,
+      "mde": 0.04200000000000003
+    },
+    "A2-A0": {
+      "status": "exploratory",
+      "rd": 0.30526315789473685,
+      "ci": [
+        0.19391634980988592,
+        0.40476190476190477
+      ],
+      "b": 87,
+      "c": 0,
+      "mde": 0.09150000000000007
+    },
+    "A3-A0": {
+      "status": "exploratory",
+      "rd": 0.3157894736842105,
+      "ci": [
+        0.2056451612903226,
+        0.42
+      ],
+      "b": 90,
+      "c": 0,
+      "mde": 0.09300000000000007
+    },
+    "A2e-A0": {
+      "status": "exploratory",
+      "rd": 0.06666666666666667,
+      "ci": [
+        0.02857142857142857,
+        0.1134453781512605
+      ],
+      "b": 19,
+      "c": 0,
+      "mde": 0.04300000000000003
+    },
+    "A2E-A1": {
+      "status": "exploratory",
+      "rd": -0.0035087719298245615,
+      "ci": [
+        -0.01556420233463035,
+        0.007874015748031496
+      ],
+      "b": 3,
+      "c": 4,
+      "mde": 0.02500000000000002
+    },
+    "A4-A1": {
+      "status": "exploratory",
+      "rd": -0.0035087719298245615,
+      "ci": [
+        -0.015151515151515152,
+        0.007782101167315175
+      ],
+      "b": 3,
+      "c": 4,
+      "mde": 0.02500000000000002
+    },
+    "A4-A0": {
+      "status": "exploratory",
+      "rd": 0.05964912280701754,
+      "ci": [
+        0.02922077922077922,
+        0.09642857142857143
+      ],
+      "b": 17,
+      "c": 0,
+      "mde": 0.04050000000000003
+    }
+  },
+  "detection": {
+    "cells": {
+      "crash": {
+        "n": 155,
+        "error_tier": 154,
+        "any_finding": 154
+      },
+      "silent-wrong": {
+        "n": 114,
+        "error_tier": 0,
+        "any_finding": 112
+      },
+      "correct": {
+        "n": 16,
+        "error_tier": 0,
+        "any_finding": 12
+      }
+    },
+    "sensitivity_wrong": 0.5724907063197026,
+    "sensitivity_silent_wrong": 0.0,
+    "specificity_correct": 1.0,
+    "trigger_mismatch": [
+      0,
+      285
+    ]
+  }
+}

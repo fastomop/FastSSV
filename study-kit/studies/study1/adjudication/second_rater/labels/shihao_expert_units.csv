@@ -1,0 +1,38 @@
+item_id,label,confidence,evidence,rater,saved_at
+P002a,out_of_scope,high,"The flagged table is results.cohort_definition, read with an explicit results. schema qualifier in all 63 member statements (55 templates). This is the CohortGenerator/Strategus results-model table, whose columns include cohort_definition_id, cohort_name, description, json, sql_command, subset_parent, is_subset and subset_definition_id. The three columns flagged in this group (cohort_name, subset_parent, subset_definition_id) all exist in that table. It is not the CDM v5.4 COHORT_DEFINITION, whose name column is cohort_definition_name and which has no subset columns. The two tables share a name but have different column sets; the validator resolved the name to the CDM table. OhdsiReportGenerator targets the results model, so the query runs against its intended schema and produces correct output; there is no defect in the SQL to point to.",shihao,2026-10-11T14:36:41
+P002b,true_positive,high,"concept_class and concept_level are CDM v4 column names. CDM v5.4 CONCEPT has concept_class_id and no concept_level. Unqualified reference to the vocabulary CONCEPT  table, no name collision. Query fails on any v5 database.",shihao,2026-10-11T14:37:54
+U01,true_positive,high,"All three percentile CASE expressions use the same .50 threshold, so percentile_25 and percentile_75 equal the median. The query runs, but the reported spread is wrong. Should be .25 / .50 / .75.",shihao,2026-10-11T14:38:39
+U02,true_positive,high,"relationship_id is varchar(20) in CDM v5.4; relationship_ID = 4 is a CDM v4 integer key. Alongside the string predicate on the same column, the query either errors on the cast or returns no rows.",shihao,2026-10-11T14:39:21
+U03,true_positive,high,"relationship_id is varchar(20) in CDM v5.4; IN (247, 248) are CDM v4 integer ids. Contradicts the string IN list on the same column: cast error or empty result. Same legacy v4 query as the concept_level unit in P002b.",shihao,2026-10-11T14:39:58
+U04,false_positive,high,"CREATE TEMPORARY TABLE og_003_1787233461 AS
+  SELECT q01.* FROM (
+    SELECT concept_id, ...,
+      CASE WHEN standard_concept IS NULL THEN 'non-standard'
+           WHEN standard_concept = 'C'   THEN 'classification'
+           WHEN standard_concept = 'S'   THEN 'standard'
+           ELSE TRY_CAST(standard_concept AS TEXT) END AS standard_concept,
+      ...
+    FROM concept ) q01
+  WHERE (standard_concept IN ('standard')) AND (domain_id IN ('condition'));
+
+The outer WHERE filters q01.standard_concept, a CASE alias that maps S to 'standard', C to 'classification', and NULL to 'non-standard '; 'standard' is the correct value for that derived column, not a comparison with the CDM column, so results are correct.",shihao,2026-10-11T14:41:23
+U05,false_positive,high,"Same approach as U04, but with a different table from og_028_1787232977 instead of og_003_1787233461.",shihao,2026-10-11T14:42:22
+U06,false_positive,high,"Same SQL as U04 and U05, apart from the temp table name. The outer WHERE filters the CASE alias q01.standard_concept, where 'standard' is the correct value.",shihao,2026-10-11T14:42:58
+U07,true_positive,high,"FROM cdm.cost c
+  JOIN cdm.drug_exposure d ON d.drug_exposure_id = c.cost_event_id
+  WHERE d.drug_exposure_id = c.cost_event_id
+    AND (c.paid_by_patient - c.paid_patient_copay) > 0
+    AND d.drug_concept_id IN (906805, 1517070, 19010522)
+  GROUP BY d.drug_concept_id;
+
+Join on cost.cost_event_id without cost_domain_id = 'Drug'. cost_event_id is polymorphic in v5.4, and event IDs are separate sequences per table, so costs from other domains join due to ID collisions, and the per-drug average is wrong, so it needs the domain filter.",shihao,2026-10-11T14:44:09
+U08,true_positive,high,"SELECT sum(ISNULL(c.total_paid, 0)) as total_cost4era
+  FROM cdm.drug_exposure e, cdm.cost c
+  WHERE exists ( select 1 from cdm.drug_era r, cdm.concept_ancestor m
+                 where r.drug_era_id = 20 and r.person_id = e.person_id
+                   and r.drug_concept_id = m.ancestor_concept_id
+                   and e.drug_concept_id = m.descendant_concept_id
+                   and e.drug_exposure_start_date between r.drug_era_start_date and r.drug_era_end_date )
+    AND e.drug_exposure_id = c.cost_event_id;
+
+In CDM v5.4, all costs live in one COST table, regardless of the event type. Each cost row carries two fields that together identify the event: cost_event_id, the event ID, and cost_domain_id, the event type ('Drug', 'Procedure', 'Visit', ...). The ID number alone is not enough, because every event table numbers its own rows independently: drug exposure 1234 and procedure 1234 are different events that share a number. This query joins COST to DRUG_EXPOSURE only on the ID number (c.drug_exposure_id = d.cost_event_id) and never checks cost_domain_id. So a cost row for procedure 1234 or visit 1234 matches drug exposure 1234, and its total_paid is added to total_cost4era. The sum is therefore drug costs plus any unrelated costs whose event number happens to collide, and it is wrong whenever such collisions exist, which they routinely do in a real CDM. The fix is one predicate: AND c.cost_domain_id = 'Drug'. The query dates from CDM v4, which had a separate DRUG_COST table where this join was safe; the port to v5 did not add the domain filter.",shihao,2026-10-11T14:46:24

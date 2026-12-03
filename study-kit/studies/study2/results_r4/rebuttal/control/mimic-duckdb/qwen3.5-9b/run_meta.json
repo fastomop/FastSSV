@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-14T19:46:36",
+  "git_commit": "72729528a4b288a999e30b416f65fb3437d96b41",
+  "git_describe": "study1-1-g7272952-dirty",
+  "git_dirty": true,
+  "working_tree_diff_sha256": "99232bb32d34307d94a9bf164dd855c620737a9a10f6110bc125798cfe72df5f",
+  "fastssv_version": "0.3.0",
+  "rule_count": 85,
+  "sqlglot_version": "28.6.0",
+  "python": "3.13.11",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+  "command": "studies/study2/run_study2.py --model qwen3.5-9b --endpoint mimic-duckdb --arms A1 A3 A3c --round0-from studies/study2/results_r4/mimic-duckdb/qwen3.5-9b/records.jsonl --out-dir studies/study2/results_r4/rebuttal/control/mimic-duckdb/qwen3.5-9b",
+  "inputs": {
+    "<repo>/studies/study2/gold_results_mimic_duckdb.json": "5817c5b82a9497f0139e75f6ffa46967786f20ba56a3bc8e91a261c01b998483",
+    "<repo>/studies/study2/endpoint_meta_mimic_duckdb.json": "1bccb4a431d713f9a91faee396333eccc4218b82e6429857f2aa78b0601a3221"
+  },
+  "study": "S2_feedback",
+  "model": "qwen3.5-9b",
+  "model_id": "qwen3.5:9b",
+  "base_url": "http://DB_HOST:11434/v1",
+  "arms": [
+    "A1",
+    "A3",
+    "A3c"
+  ],
+  "max_rounds": 3,
+  "instances": [],
+  "endpoint": "mimic-duckdb",
+  "statement_timeout_ms": 60000,
+  "seed": 20260901,
+  "system_prompt_sha256": "dfa8b34e5b6cfdacf386854caf34a2e2566f867e4f657111c99462bf724a4007",
+  "critic_prompt_sha256": null,
+  "ollama_num_ctx": 16384,
+  "ollama": {
+    "host": "http://DB_HOST:11434",
+    "digest": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+    "version": "0.20.3"
+  },
+  "reasoning_mode": false,
+  "max_output_tokens": 4096,
+  "context_budget_tokens": 12288,
+  "report_cap": {
+    "findings": 15,
+    "chars": 4000
+  },
+  "schema_mode": "tables",
+  "mimic_api_optout_asserted": null,
+  "started": "2026-11-14T19:46:36",
+  "harness_sha256": "83a88b67bddeccb2014cdd0f03937f8205e7e8a16f0ba0eaeeecca9207478e47"
+}

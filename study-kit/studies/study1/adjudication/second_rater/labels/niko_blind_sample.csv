@@ -1,0 +1,221 @@
+item_id,label,confidence,evidence,rater,saved_at
+U-001,no,high,,niko,2026-10-08T00:51:08
+U-002,no,high,,niko,2026-10-08T00:51:40
+U-003,no,high,,niko,2026-10-08T00:52:02
+U-004,yes,high,no source concept id in era table,niko,2026-10-08T00:53:09
+U-005,no,high,,niko,2026-10-08T00:53:28
+U-006,no,high,,niko,2026-10-08T00:53:43
+U-007,no,high,,niko,2026-10-08T00:54:02
+U-008,no,high,,niko,2026-10-08T00:54:03
+U-009,no,high,,niko,2026-10-08T00:54:05
+U-010,no,high,,niko,2026-10-08T00:54:23
+U-011,no,high,,niko,2026-10-08T00:54:37
+U-012,no,high,,niko,2026-10-08T00:55:14
+U-013,no,high,,niko,2026-10-08T00:55:57
+U-014,no,high,,niko,2026-10-08T00:56:23
+U-015,no,high,,niko,2026-10-08T01:00:11
+U-016,no,high,,niko,2026-10-08T01:00:29
+U-017,no,low,,niko,2026-10-08T01:00:48
+U-018,yes,high,concept_ancestor has no min_relationship_id,niko,2026-10-08T01:01:16
+U-019,no,low,,niko,2026-10-08T01:01:41
+U-020,no,high,,niko,2026-10-08T01:01:54
+U-021,no,high,,niko,2026-10-08T01:02:10
+U-022,no,high,,niko,2026-10-08T01:02:30
+U-023,no,high,,niko,2026-10-08T01:02:45
+U-024,no,high,,niko,2026-10-08T01:03:25
+U-025,yes,high,p.person_id = vd.visit_occurrence_id instead of vd.person_id,niko,2026-10-08T01:05:00
+U-026,no,high,,niko,2026-10-08T01:05:18
+U-027,no,high,,niko,2026-10-08T01:05:34
+U-028,no,high,,niko,2026-10-08T01:05:48
+U-029,no,high,,niko,2026-10-08T01:06:06
+U-030,no,high,,niko,2026-10-08T01:07:25
+U-031,no,high,,niko,2026-10-08T01:07:42
+U-032,no,high,,niko,2026-10-08T01:07:58
+U-033,no,high,,niko,2026-10-08T01:08:50
+U-034,yes,high,AC.person_id = pe.visit_occurrence_id instead of pe.person_id,niko,2026-10-08T01:09:18
+U-035,no,high,,niko,2026-10-08T01:09:40
+U-036,no,high,,niko,2026-10-08T01:09:55
+U-037,no,high,,niko,2026-10-08T01:10:23
+U-038,no,high,,niko,2026-10-08T01:10:38
+U-039,no,high,,niko,2026-10-08T01:10:52
+U-040,no,high,,niko,2026-10-08T01:11:20
+U-041,no,high,,niko,2026-10-08T01:11:40
+U-042,no,high,,niko,2026-10-08T01:12:01
+U-043,no,high,,niko,2026-10-08T01:12:14
+U-044,no,high,,niko,2026-10-08T01:12:28
+U-045,no,high,,niko,2026-10-08T01:12:46
+U-046,no,high,,niko,2026-10-08T01:12:57
+U-047,no,high,,niko,2026-10-08T01:13:19
+U-048,no,high,,niko,2026-10-08T01:17:48
+U-049,no,high,,niko,2026-10-08T01:18:04
+U-050,no,high,,niko,2026-10-08T01:18:32
+U-051,no,high,,niko,2026-10-08T01:19:04
+U-052,no,high,,niko,2026-10-08T01:19:17
+U-053,no,high,,niko,2026-10-08T01:20:04
+U-054,no,high,,niko,2026-10-08T01:20:19
+U-055,no,high,,niko,2026-10-08T01:20:44
+U-056,no,high,,niko,2026-10-08T01:21:01
+U-057,no,high,,niko,2026-10-08T01:21:18
+U-058,no,high,,niko,2026-10-08T01:21:31
+U-059,no,high,,niko,2026-10-08T01:21:50
+U-060,no,high,,niko,2026-10-08T01:22:07
+U-061,no,high,,niko,2026-10-08T01:22:20
+U-062,no,high,,niko,2026-10-08T01:22:32
+U-063,no,high,,niko,2026-10-08T01:22:59
+U-064,no,high,,niko,2026-10-08T01:23:10
+U-065,yes,high,codes need to be resolved through concept (vocabulary_id = 'SNOMED' AND concept_code = '…'),niko,2026-10-08T01:24:23
+U-066,no,high,,niko,2026-10-08T01:24:42
+U-067,no,high,,niko,2026-10-08T01:26:15
+U-068,no,high,,niko,2026-10-08T01:26:25
+U-069,no,high,,niko,2026-10-08T01:26:36
+U-070,no,high,,niko,2026-10-08T01:26:47
+U-071,no,high,,niko,2026-10-08T01:27:04
+U-072,no,high,,niko,2026-10-08T01:27:14
+U-073,no,high,,niko,2026-10-08T01:27:27
+U-074,yes,high,should use location instead of person table (v5.4 CDM),niko,2026-10-08T01:28:42
+U-075,no,high,,niko,2026-10-08T01:29:00
+U-076,no,high,,niko,2026-10-08T01:29:14
+U-077,no,high,,niko,2026-10-08T01:29:25
+U-078,no,high,,niko,2026-10-08T01:29:39
+U-079,no,high,,niko,2026-10-08T01:30:18
+U-080,no,high,,niko,2026-10-08T01:30:34
+U-081,no,high,,niko,2026-10-08T01:30:58
+U-082,no,high,,niko,2026-10-08T01:31:33
+U-083,no,high,,niko,2026-10-08T01:31:47
+U-084,yes,high,concept_ancestor.ancestor_source_concept_id doesn't exist,niko,2026-10-08T01:32:20
+U-085,no,high,,niko,2026-10-08T01:32:41
+U-086,no,high,,niko,2026-10-08T01:33:16
+U-087,no,high,,niko,2026-10-08T01:33:33
+U-088,no,high,,niko,2026-10-08T01:33:53
+U-089,no,high,,niko,2026-10-08T01:34:04
+U-090,no,high,,niko,2026-10-08T01:35:07
+U-091,yes,high,c1.icd9_concept_name doesn't exist as stated,niko,2026-10-08T01:36:03
+U-092,no,high,,niko,2026-10-08T01:36:36
+U-093,no,high,,niko,2026-10-08T01:36:58
+U-094,no,high,,niko,2026-10-08T01:37:42
+U-095,no,high,,niko,2026-10-08T01:38:06
+U-096,no,high,,niko,2026-10-08T01:38:29
+U-097,no,high,,niko,2026-10-08T01:38:41
+U-098,no,high,,niko,2026-10-08T01:39:04
+U-099,no,high,,niko,2026-10-08T01:40:36
+U-100,no,high,,niko,2026-10-08T01:40:49
+U-101,no,high,,niko,2026-10-08T01:41:11
+U-102,no,high,,niko,2026-10-08T01:41:34
+U-103,no,high,,niko,2026-10-08T01:41:43
+U-104,yes,high,observation_period has no visit_occurrence_id,niko,2026-10-08T01:42:07
+U-105,no,high,,niko,2026-10-08T01:42:27
+U-106,no,high,,niko,2026-10-08T01:42:40
+U-107,no,high,,niko,2026-10-08T01:43:16
+U-108,no,high,,niko,2026-10-08T01:43:52
+U-109,no,high,,niko,2026-10-08T01:44:04
+U-110,no,high,,niko,2026-10-08T01:44:16
+U-111,no,high,,niko,2026-10-08T01:44:29
+U-112,no,high,,niko,2026-10-08T01:44:45
+U-113,no,high,,niko,2026-10-08T01:44:58
+U-114,no,high,,niko,2026-10-08T01:45:21
+U-115,no,high,,niko,2026-10-08T01:45:36
+U-116,no,high,,niko,2026-10-08T01:45:49
+U-117,no,high,,niko,2026-10-08T01:45:59
+U-118,yes,high,base.race_concept not a table,niko,2026-10-08T01:47:08
+U-119,yes,high,age calculated to current date not to diagnosis,niko,2026-10-08T01:47:56
+U-120,no,high,,niko,2026-10-08T01:48:12
+U-121,yes,high,drug_strength has no dose_form_concept_id,niko,2026-10-08T01:49:42
+U-122,no,high,,niko,2026-10-08T01:50:01
+U-123,yes,high,needs drug_concept_id not concept_id,niko,2026-10-08T01:50:38
+U-124,no,high,,niko,2026-10-08T01:50:48
+U-125,no,high,,niko,2026-10-08T01:51:07
+U-126,no,high,,niko,2026-10-08T01:51:21
+U-127,no,high,,niko,2026-10-08T01:51:38
+U-128,no,high,,niko,2026-10-08T01:51:53
+U-129,no,high,,niko,2026-10-08T01:52:02
+U-130,no,high,,niko,2026-10-08T01:52:18
+U-131,no,high,,niko,2026-10-08T01:52:30
+U-132,no,high,,niko,2026-10-08T01:52:41
+U-133,no,high,,niko,2026-10-08T01:52:50
+U-134,no,high,,niko,2026-10-08T01:53:31
+U-135,no,high,,niko,2026-10-08T01:53:55
+U-136,no,high,no concept expansion performed,niko,2026-10-08T01:54:30
+U-137,no,high,,niko,2026-10-08T01:54:56
+U-138,no,high,,niko,2026-10-08T01:55:13
+U-139,no,high,,niko,2026-10-08T01:55:23
+U-140,no,high,,niko,2026-10-08T01:55:43
+U-141,no,high,,niko,2026-10-08T01:55:54
+U-142,no,high,,niko,2026-10-08T01:56:06
+U-143,no,high,,niko,2026-10-08T01:56:16
+U-144,no,high,,niko,2026-10-08T01:56:29
+U-145,no,high,,niko,2026-10-08T01:56:56
+U-146,no,high,,niko,2026-10-08T01:57:08
+U-147,no,high,,niko,2026-10-08T01:57:18
+U-148,no,high,,niko,2026-10-08T01:57:28
+U-149,no,high,,niko,2026-10-08T01:57:51
+U-150,no,high,,niko,2026-10-08T01:58:15
+U-151,no,high,,niko,2026-10-08T01:58:25
+U-152,no,high,,niko,2026-10-08T01:58:39
+U-153,no,high,,niko,2026-10-08T01:58:55
+U-154,no,high,,niko,2026-10-08T01:59:06
+U-155,no,high,,niko,2026-10-08T01:59:53
+U-156,no,high,,niko,2026-10-08T02:00:05
+U-157,no,high,,niko,2026-10-08T02:00:17
+U-158,no,high,,niko,2026-10-08T02:00:33
+U-159,no,high,,niko,2026-10-08T02:00:46
+U-160,no,high,,niko,2026-10-08T02:00:59
+U-161,yes,high,no concept_ancestor expansion,niko,2026-10-08T02:01:48
+U-162,no,high,,niko,2026-10-08T02:02:07
+U-163,no,high,,niko,2026-10-08T02:02:19
+U-164,no,high,,niko,2026-10-08T02:02:28
+U-165,no,high,,niko,2026-10-08T02:02:51
+U-166,no,high,,niko,2026-10-08T02:03:02
+U-167,no,high,,niko,2026-10-08T02:03:28
+U-168,no,high,,niko,2026-10-08T02:03:41
+U-169,no,high,,niko,2026-10-08T02:03:52
+U-170,no,high,,niko,2026-10-08T02:04:06
+U-171,no,high,,niko,2026-10-08T02:04:18
+U-172,no,high,concept_id not in concept_relationship table,niko,2026-10-08T02:05:06
+U-173,no,high,,niko,2026-10-08T02:05:31
+U-174,no,high,,niko,2026-10-08T02:05:42
+U-175,no,high,,niko,2026-10-08T02:05:51
+U-176,no,high,,niko,2026-10-08T02:05:56
+U-177,no,high,,niko,2026-10-08T02:06:12
+U-178,no,high,,niko,2026-10-08T02:06:39
+U-179,no,high,,niko,2026-10-08T02:06:50
+U-180,no,high,,niko,2026-10-08T02:07:00
+U-181,no,high,,niko,2026-10-08T02:07:10
+U-182,no,high,,niko,2026-10-08T02:07:36
+U-183,no,high,,niko,2026-10-08T02:07:49
+U-184,no,high,,niko,2026-10-08T02:07:59
+U-185,no,high,,niko,2026-10-08T02:08:11
+U-186,no,high,,niko,2026-10-08T02:08:19
+U-187,no,high,,niko,2026-10-08T02:08:29
+U-188,no,high,,niko,2026-10-08T02:08:38
+U-189,no,high,,niko,2026-10-08T02:08:47
+U-190,no,high,,niko,2026-10-08T02:08:57
+U-191,no,high,,niko,2026-10-08T02:09:07
+U-192,no,high,,niko,2026-10-08T02:09:17
+U-193,no,high,,niko,2026-10-08T02:09:28
+U-194,no,high,,niko,2026-10-08T02:09:39
+U-195,no,high,,niko,2026-10-08T02:09:48
+U-196,no,high,,niko,2026-10-08T02:09:57
+U-197,yes,high,concept_ancestor expansion,niko,2026-10-08T02:10:24
+U-198,no,high,,niko,2026-10-08T02:10:44
+U-199,no,high,,niko,2026-10-08T02:11:01
+U-200,no,high,,niko,2026-10-08T02:11:29
+U-201,no,high,,niko,2026-10-08T02:11:38
+U-202,no,high,,niko,2026-10-08T02:11:48
+U-203,no,high,,niko,2026-10-08T02:12:25
+U-204,no,high,,niko,2026-10-08T02:12:37
+U-205,no,high,,niko,2026-10-08T02:12:49
+U-206,no,high,,niko,2026-10-08T02:13:13
+U-207,no,high,,niko,2026-10-08T02:13:25
+U-208,yes,high,person has no visit_occurrence_id,niko,2026-10-08T02:13:59
+U-209,yes,high,I.person_id = Q.visit_occurrence_id instead of Q.person_id mismatch,niko,2026-10-08T02:14:48
+U-210,no,high,,niko,2026-10-08T02:15:07
+U-211,no,high,,niko,2026-10-08T02:15:17
+U-212,yes,high,join should be LHS.drug_concept_id = ingredient_concepts.concept_id,niko,2026-10-08T02:15:54
+U-213,yes,high,l.state_province not valid column,niko,2026-10-08T02:16:41
+U-214,no,high,,niko,2026-10-08T02:16:55
+U-215,yes,high,de2 should be omop.condition_occurrence,niko,2026-10-08T02:17:41
+U-216,yes,high,,niko,2026-10-08T02:18:05
+U-217,no,high,,niko,2026-10-08T02:18:16
+U-218,no,high,,niko,2026-10-08T02:18:47
+U-219,no,high,,niko,2026-10-08T02:18:59
+U-220,no,high,,niko,2026-10-08T02:19:13

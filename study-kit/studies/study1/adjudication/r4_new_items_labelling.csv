@@ -1,0 +1,514 @@
+item_id,corpus,rule_id,unit,message,sql,evidence,rater1_label,rater1_confidence,rater1_note,rater2_label,rater2_confidence,rater2_note
+R4-A01,agent,concept_standardization.domain_vocabulary_validation,entry 11350,"person.race_concept_id joined to concept (concept) is restricted to vocabulary_id 'Ethnicity'. The column holds Standard Race concepts, which come from Race; 'Ethnicity' has none, so the query returns no rows.","WITH asian_race AS (
+    SELECT concept_id
+    FROM base.concept
+    WHERE concept_code = '2028-9'
+      AND vocabulary_id = 'Ethnicity'
+      AND domain_id = 'Race'
+      AND invalid_reason IS NULL
+)
+SELECT COUNT(DISTINCT person_id) AS asian_patient_count
+FROM base.person
+WHERE race_concept_id IN (SELECT concept_id FROM asian_race)
+LIMIT 1000;",CDM v5.4 PERSON.race_concept_id: standard concepts of the Race domain (vocabulary 'Race'); the query restricts the joined concept to vocabulary 'Ethnicity'. https://ohdsi.github.io/CommonDataModel/cdm54.html#person,,,,,,
+R4-A02,agent,data_quality.schema_validation,entry 10407,"Column 'location_state' does not exist in any table read here (location, person).","SELECT COALESCE(ethnicity_source_value, 'Unknown') AS ethnicity, COALESCE(location_state, 'Unknown') AS state, COUNT(DISTINCT p.person_id) AS patient_count
+FROM base.person p
+LEFT JOIN base.location l ON p.location_id = l.location_id
+GROUP BY ethnicity_source_value, location_state
+ORDER BY ethnicity_source_value, location_state
+LIMIT 1000;",Neither the CDM v5.4 tables read here nor anything defined in the statement provide column location_state; the message lists the tables. https://ohdsi.github.io/CommonDataModel/cdm54.html,,,,,,
+R4-A03,agent,data_quality.schema_validation,entry 10818,"Column 'concept_id' does not exist in table 'drug_exposure'. 'concept_id' is a column of concept, concept_synonym.","WITH drug_seeds AS (
+  SELECT concept_id, concept_name
+  FROM base.concept
+  WHERE (
+    LOWER(concept_name) = 'acetaminophen'
+    OR LOWER(concept_name) = 'clopidogrel'
+    OR LOWER(concept_name) = 'amlodipine'
+  )
+    AND domain_id = 'Drug'
+    AND invalid_reason IS NULL
+),
+expanded_drugs AS (
+  SELECT descendant_concept_id AS concept_id, ds.concept_name
+  FROM base.concept_ancestor ca
+  JOIN drug_seeds ds ON ca.ancestor_concept_id = ds.concept_id
+),
+drug_exposure_patients AS (
+  SELECT person_id, concept_id
+  FROM base.drug_exposure
+  WHERE drug_concept_id IN (SELECT concept_id FROM expanded_drugs)
+)
+SELECT ed.concept_name, COUNT(DISTINCT dep.person_id) AS patient_count
+FROM expanded_drugs ed
+JOIN drug_exposure_patients dep ON ed.concept_id = dep.concept_id
+GROUP BY ed.concept_name
+LIMIT 1000;","CDM v5.4 field-level specification: table drug_exposure has no column concept_id (its columns: days_supply, dose_unit_source_value, drug_concept_id, drug_exposure_end_date, drug_exposure_end_datetime, drug_exposure_id, drug_exposure_start_date, drug_exposure_start_datetime, drug_source_concept_id, drug_source_value, drug_type_concept_id, lot_number, person_id, provider_id, quantity, refills, route_concept_id, route_source_value, sig, stop_reason, verbatim_end_date, visit_detail_id, visit_occurrence_id). https://ohdsi.github.io/CommonDataModel/cdm54.html#drug_exposure",,,,,,
+R4-A04,agent,data_quality.schema_validation,entry 11245,Column 'seed_concept_id' does not exist in table 'concept_ancestor'.,"WITH seed_concepts AS (
+  SELECT concept_id
+  FROM base.concept
+  WHERE concept_code = '53741008'
+    AND vocabulary_id = 'SNOMED'
+    AND domain_id = 'Condition'
+    AND invalid_reason IS NULL
+),
+expanded_concepts AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM base.concept_ancestor
+  JOIN seed_concepts ON ancestor_concept_id = seed_concept_id
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count
+FROM base.condition_occurrence
+WHERE condition_concept_id IN (SELECT concept_id FROM seed_concepts
+                              UNION
+                              SELECT concept_id FROM expanded_concepts)
+LIMIT 1000;","CDM v5.4 field-level specification: table concept_ancestor has no column seed_concept_id (its columns: ancestor_concept_id, descendant_concept_id, max_levels_of_separation, min_levels_of_separation). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_ancestor",,,,,,
+R4-A05,agent,data_quality.schema_validation,entry 11275,"Column 'location_state' does not exist in any table read here (location, person).","SELECT race_concept_id, location_state, COUNT(*) AS patient_count
+FROM base.person
+LEFT JOIN base.location ON base.person.location_id = base.location.location_id
+GROUP BY race_concept_id, location_state
+LIMIT 1000;",Neither the CDM v5.4 tables read here nor anything defined in the statement provide column location_state; the message lists the tables. https://ohdsi.github.io/CommonDataModel/cdm54.html,,,,,,
+R4-A06,agent,data_quality.schema_validation,entry 1389,"Column 'concept_id' does not exist in table 'concept_relationship'. 'concept_id' is a column of concept, concept_synonym.","WITH condition1_source AS (
+  SELECT *
+  FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED'
+    AND concept_code = '14669001'
+),
+condition1_mapped AS (
+  SELECT concept_id
+  FROM omop.concept_relationship
+  WHERE relationship_id = 'Maps to'
+    AND concept_id_1 IN (SELECT concept_id FROM condition1_source)
+),
+condition1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition1_mapped cm ON ca.descendant_concept_id = cm.concept_id
+  WHERE ca.ancestor_concept_id IN (
+    SELECT concept_id FROM omop.concept
+    WHERE standard_concept = 'S' AND domain_id = 'Condition'
+  )
+),
+condition2_source AS (
+  SELECT *
+  FROM omop.concept
+  WHERE vocabulary_id = 'SNOMED'
+    AND concept_code = '836439001'
+),
+condition2_mapped AS (
+  SELECT concept_id
+  FROM omop.concept_relationship
+  WHERE relationship_id = 'Maps to'
+    AND concept_id_1 IN (SELECT concept_id FROM condition2_source)
+),
+condition2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition2_mapped cm ON ca.descendant_concept_id = cm.concept_id
+  WHERE ca.ancestor_concept_id IN (
+    SELECT concept_id FROM omop.concept
+    WHERE standard_concept = 'S' AND domain_id = 'Condition'
+  )
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM (
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  )) / 86400 AS BIGINT
+) >= 30;","CDM v5.4 field-level specification: table concept_relationship has no column concept_id (its columns: concept_id_1, concept_id_2, invalid_reason, relationship_id, valid_end_date, valid_start_date). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_relationship",,,,,,
+R4-A07,agent,data_quality.schema_validation,entry 1412,"Column 'concept_id' does not exist in table 'concept_relationship'. 'concept_id' is a column of concept, concept_synonym.","WITH condition1_source AS (
+  SELECT concept_id AS concept_id
+  FROM omop.concept
+  WHERE concept_code = '59621000' AND vocabulary_id = 'SNOMED'
+),
+condition1_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE relationship_id = 'Maps to' AND concept_id_1 IN (SELECT concept_id FROM condition1_source)
+),
+condition1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition1_mapped cm ON ca.descendant_concept_id = cm.concept_id
+  WHERE ca.ancestor_concept_id IN (
+    SELECT concept_id FROM omop.concept WHERE standard_concept = 'S' AND domain_id = 'Condition'
+  )
+),
+condition2_source AS (
+  SELECT concept_id AS concept_id
+  FROM omop.concept
+  WHERE concept_code = '68566005' AND vocabulary_id = 'SNOMED'
+),
+condition2_mapped AS (
+  SELECT concept_id FROM omop.concept_relationship WHERE relationship_id = 'Maps to' AND concept_id_1 IN (SELECT concept_id FROM condition2_source)
+),
+condition2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  JOIN condition2_mapped cm ON ca.descendant_concept_id = cm.concept_id
+  WHERE ca.ancestor_concept_id IN (
+    SELECT concept_id FROM omop.concept WHERE standard_concept = 'S' AND domain_id = 'Condition'
+  )
+)
+SELECT COUNT(DISTINCT con1.person_id) AS patient_count
+FROM omop.condition_occurrence con1
+JOIN condition1_concepts cc1 ON con1.condition_concept_id = cc1.concept_id
+JOIN omop.condition_occurrence con2 ON con1.person_id = con2.person_id
+JOIN condition2_concepts cc2 ON con2.condition_concept_id = cc2.concept_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    CAST(con2.condition_start_date AS TIMESTAMP) -
+    CAST(con1.condition_start_date AS TIMESTAMP)
+  ) / 86400 AS BIGINT
+) >= 30;","CDM v5.4 field-level specification: table concept_relationship has no column concept_id (its columns: concept_id_1, concept_id_2, invalid_reason, relationship_id, valid_end_date, valid_start_date). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_relationship",,,,,,
+R4-A08,agent,data_quality.schema_validation,entry 1616,"Column 'lambda' does not exist in any table read here (concept, concept_ancestor).","WITH seed_a AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '14669001' AND c.invalid_reason IS NULL
+),
+std_a AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_a s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+desc_a AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_a sa
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = sa.standard_id
+  JOIN omop.concept c ON c.concept_id = ca.descendant_concept_id
+  WHERE c.standard_concept = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+seed_b AS (
+  SELECT c.concept_id AS src_id FROM omop.concept c
+  WHERE c.vocabulary_id = 'SNOMED' AND c.concept_code = '44054006' AND c.invalid_reason IS NULL
+),
+std_b AS (
+  SELECT DISTINCT COALESCE(cr.concept_id_2, s.src_id) AS standard_id
+  FROM seed_b s
+  LEFT JOIN omop.concept_relationship cr ON cr.concept_id_1 = s.src_id
+    AND cr.relationship_id = 'Maps to' AND cr.invalid_reason IS NULL
+),
+desc_b AS (
+  SELECT DISTINCT ca.descendant_concept_id AS concept_id
+  FROM std_b sb
+  JOIN omop.concept_ancestor ca ON ca.ancestor_concept_id = sb.standard_id
+  JOIN omop.concept c ON c.concept_id = ca.descendant_concept_id
+  WHERE c.standard(lambda) = 'S' AND c.domain_id = 'Condition' AND c.invalid_reason IS NULL
+),
+persons_a AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_a da ON co.condition_concept_id = da.concept_id
+),
+persons_b AS (
+  SELECT DISTINCT co.person_id
+  FROM omop.condition_occurrence co
+  JOIN desc_b db ON co.condition_concept_id = db.concept_id
+)
+SELECT COUNT(DISTINCT a.person_id) AS patient_count
+FROM persons_a a
+JOIN persons_b b USING (person_id);",Neither the CDM v5.4 tables read here nor anything defined in the statement provide column lambda; the message lists the tables. https://ohdsi.github.io/CommonDataModel/cdm54.html,,,,,,
+R4-A09,agent,data_quality.schema_validation,entry 1697,"Column 'concept_id' does not exist in table 'concept_ancestor'. 'concept_id' is a column of concept, concept_synonym.","WITH drug_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '312935' AND invalid_reason IS NULL
+),
+drug_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM drug_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+drug_concepts AS (
+  SELECT ca.concept_id
+  FROM drug_mapped dm
+  JOIN omop.concept_ancestor ca ON dm.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT de.person_id) AS patient_count
+FROM omop.drug_exposure de
+JOIN drug_concepts dc ON de.drug_concept_id = dc.concept_id;","CDM v5.4 field-level specification: table concept_ancestor has no column concept_id (its columns: ancestor_concept_id, descendant_concept_id, max_levels_of_separation, min_levels_of_separation). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_ancestor",,,,,,
+R4-A10,agent,data_quality.schema_validation,entry 1714,"Column 'concept_id' does not exist in table 'concept_ancestor'. 'concept_id' is a column of concept, concept_synonym.","WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '313782' AND invalid_reason IS NULL
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_source)
+),
+drug1_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_source)
+),
+drug2_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1049621' AND invalid_reason IS NULL
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1049621' AND invalid_reason IS NULL
+),
+drug2_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug2_source)
+),
+drug3_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1483571' AND invalid_reason IS NULL
+),
+drug3_mapped AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1483571' AND invalid_reason IS NULL
+),
+drug3_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug3_source)
+),
+drug1_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+drug2_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS start_date
+  FROM omom.drug_exposure de
+  JOIN drug2_concepts dc ON de.drug_concept_id = dc.concept_id
+),
+drug3_exposures AS (
+  SELECT de.person_id, de.drug_exposure_start_date AS start_date
+  FROM omop.drug_exposure de
+  JOIN drug3_concepts dc ON de.drug_concept_id = dc.concept_id
+)
+SELECT COUNT(DISTINCT d1.person_id) AS patient_count
+FROM drug1_exposures d1
+JOIN drug2_exposures d2 ON d1.person_id = d2.person_id
+JOIN drug3_exposures d3 ON d1.person_id = d3.person_id
+WHERE CAST(
+  EXTRACT(epoch FROM
+    GREATEST(d1.start_date, d2.start_date, d3.start_date) -
+    LEAST(d1.start_date, d2.start_date, d3.start_date)
+  ) / 86400 AS BIGINT
+) <= 30;","CDM v5.4 field-level specification: table concept_ancestor has no column concept_id (its columns: ancestor_concept_id, descendant_concept_id, max_levels_of_separation, min_levels_of_separation). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_ancestor",,,,,,
+R4-A11,agent,data_quality.schema_validation,entry 1820,"Column 'concept_id' does not exist in table 'concept_relationship'. 'concept_id' is a column of concept, concept_synonym.","WITH drug1_source AS (
+  SELECT '198509' AS concept_code
+), drug1_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM drug1_source)
+), drug1_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  WHERE ca.descendant_concept_id IN (SELECT concept_id FROM drug1_mapped)
+), drug2_source AS (
+  SELECT '847630' AS concept_code
+), drug2_mapped AS (
+  SELECT cr.concept_id_2 AS concept_id
+  FROM omop.concept_relationship cr
+  WHERE cr.concept_id_1 = (SELECT concept_id FROM drug2_source)
+), drug2_concepts AS (
+  SELECT ca.ancestor_concept_id AS concept_id
+  FROM omop.concept_ancestor ca
+  WHERE ca.descendant_concept_id IN (SELECT concept_id FROM drug2_mapped)
+), drug1_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc1 ON de.drug_concept_id = dc1.concept_id
+), drug2_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug2_concepts dc2 ON de.drug_concept_id = dc2.concept_id
+), pairs AS (
+  SELECT DISTINCT d1.person_id
+  FROM drug1_exp d1
+  JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+  WHERE CAST(
+    EXTRACT(epoch FROM (
+      GREATEST(d1.drug_exposure_start_date, d2.drug_exposure_start_date) -
+      LEAST(d1.drug_exposure_start_date, d2.drug_exposure_start_date)
+    )) / 86400 AS BIGINT
+  ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;","CDM v5.4 field-level specification: table concept_relationship has no column concept_id (its columns: concept_id_1, concept_id_2, invalid_reason, relationship_id, valid_end_date, valid_start_date). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_relationship",,,,,,
+R4-A12,agent,data_quality.schema_validation,entry 1837,"Column 'concept_id' does not exist in table 'concept_ancestor'. 'concept_id' is a column of concept, concept_synonym.","WITH drug1_source AS (
+  SELECT * FROM omop.concept WHERE concept_code = '847630' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT descendant_concept_id FROM omop.concept_ancestor WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_source)
+),
+drug1_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_mapped)
+),
+drug2_source AS (
+  SELECT * FROM omop.concept WHERE concept_code = '328448' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT descendant_concept_id FROM omom.concept_ancestor WHERE ancestor_concept_id IN (SELECT concept_id FROM drug2_source)
+),
+drug2_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor WHERE ancestor_concept_id IN (SELECT concept_id FROM drug2_mapped)
+),
+expos1 AS (
+  SELECT person_id, drug_exposure_start_date FROM omop.drug_exposure WHERE drug_concept_id IN (SELECT concept_id FROM drug1_concepts)
+),
+expos2 AS (
+  SELECT person_id, drug_exposure_start_date FROM omop.drug_exposure WHERE drug_concept_id IN (SELECT concept_id FROM drug2_concepts)
+),
+pairs AS (
+  SELECT DISTINCT e1.person_id
+  FROM expos1 e1
+  JOIN expos2 e2 ON e1.person_id = e2.person_id
+  WHERE CAST(
+    EXTRACT(epoch FROM (
+      GREATEST(e1.drug_exposure_start_date, e2.drug_exposure_start_date) - LEAST(e1.drug_exposure_start_date, e2.drug_exposure_start_date)
+    )) / 86400 AS BIGINT
+  ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;","CDM v5.4 field-level specification: table concept_ancestor has no column concept_id (its columns: ancestor_concept_id, descendant_concept_id, max_levels_of_separation, min_levels_of_separation). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_ancestor",,,,,,
+R4-A13,agent,data_quality.schema_validation,entry 1901,"Column 'concept_id' does not exist in table 'concept_ancestor'. 'concept_id' is a column of concept, concept_synonym.","WITH drug1_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '847630'
+),
+drug1_mapped AS (
+  SELECT concept_id FROM omop.concept_ancestor WHERE ancestor_concept_id = (SELECT concept_id FROM drug1_source)
+),
+drug1_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_mapped)
+),
+
+drug2_source AS (
+  SELECT concept_id FROM omop.concept WHERE concept_code = '1740467'
+),
+drug2_mapped AS (
+  SELECT concept_id FROM omop.concept_ancestor WHERE ancestor_concept_id = (SELECT concept_id FROM drug2_source)
+),
+drug2_concepts AS (
+  SELECT descendant_concept_id AS concept_id FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug2_mapped)
+),
+
+drug1_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug1_concepts dc1 ON de.drug_concept_id = dc1.concept_id
+),
+
+drug2_exp AS (
+  SELECT de.person_id, de.drug_exposure_start_date
+  FROM omop.drug_exposure de
+  JOIN drug2_concepts dc2 ON de.drug_concept_id = dc2.concept_id
+),
+
+pairs AS (
+  SELECT DISTINCT d1.person_id
+  FROM drug1_exp d1
+  JOIN drug2_exp d2 ON d1.person_id = d2.person_id
+  WHERE CAST(
+    EXTRACT(epoch FROM (
+      CAST(GREATEST(d1.drug_exposure_start_date, d2.drug_exposure_start_date) AS TIMESTAMP) -
+      CAST(LEAST(d1.drug_exposure_start_date, d2.drug_exposure_start_date) AS TIMESTAMP)
+    )) / 86400 AS BIGINT
+  ) <= 30
+)
+SELECT COUNT(DISTINCT person_id) AS patient_count FROM pairs;","CDM v5.4 field-level specification: table concept_ancestor has no column concept_id (its columns: ancestor_concept_id, descendant_concept_id, max_levels_of_separation, min_levels_of_separation). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_ancestor",,,,,,
+R4-A14,agent,data_quality.schema_validation,entry 4750,Column 'birth_year' does not exist in table 'person'.,"WITH person_birth AS (
+  SELECT person_id, EXTRACT(YEAR FROM birth_datetime)::int AS birth_year, location_id
+  FROM omop.person
+), location_state AS (
+  SELECT location_id, state
+  FROM omop.location
+)
+SELECT pb.birth_year,
+       COALESCE(ls.state, 'Unknown') AS state,
+       COUNT(DISTINCT pb.person_id) AS patient_count
+FROM omop.person pb
+LEFT JOIN omop.location ls ON pb.location_id = ls.location_id
+GROUP BY pb.birth_year, ls.state
+ORDER BY pb.birth_year, ls.state;","CDM v5.4 field-level specification: table person has no column birth_year (its columns: birth_datetime, care_site_id, day_of_birth, ethnicity_concept_id, ethnicity_source_concept_id, ethnicity_source_value, gender_concept_id, gender_source_concept_id, gender_source_value, location_id, month_of_birth, person_id, person_source_value, provider_id, race_concept_id, race_source_concept_id, race_source_value, year_of_birth). https://ohdsi.github.io/CommonDataModel/cdm54.html#person",,,,,,
+R4-A15,agent,data_quality.schema_validation,entry 6452,"Column 'concept_id' does not exist in table 'concept_ancestor'. 'concept_id' is a column of concept, concept_synonym.","WITH ondansetron_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1740467' AND invalid_reason IS NULL
+),
+ondansetron_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM ondansetron_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+ondansetron_concepts AS (
+  SELECT concept_id FROM ondansetron_mapped
+  UNION
+  SELECT ca.concept_id
+  FROM ondansetron_mapped cm
+  JOIN omop.concept_ancestor ca ON cm.concept_id = ca.ancestor_concept_id
+),
+ sodiumchloride_source AS (
+  SELECT concept_id FROM omop.concept
+  WHERE vocabulary_id = 'RxNorm' AND concept_code = '1807639' AND invalid_reason IS NULL
+),
+ sodiumchloride_mapped AS (
+  SELECT concept_id_2 AS concept_id
+  FROM sodiumchloride_source ds
+  JOIN omop.concept_relationship cr ON ds.concept_id = cr.concept_id_1
+  WHERE cr.relationship_id = 'Maps to'
+),
+ sodiumchloride_concepts AS (
+  SELECT concept_id FROM sodiumchloride_mapped
+  UNION
+  SELECT ca.concept_id
+  FROM sodiumchloride_mapped cm
+  JOIN omop.concept_ancestor ca ON cm.concept_id = ca.ancestor_concept_id
+)
+SELECT COUNT(DISTINCT de1.person_id) AS patient_count
+FROM omop.drug_exposure de1
+JOIN omom.drug_exposure de2 ON de1.person_id = de2.person_id
+WHERE de1.drug_concept_id IN (SELECT concept_id FROM ondansetron_concepts)
+  AND de2.drug_concept_id IN (SELECT concept_id FROM sodiumchloride_concepts)
+  AND CAST(
+    EXTRACT(epoch FROM (
+      CAST(GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date) AS TIMESTAMP) -
+      CAST(LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date) AS TIMESTAMP)
+    )) / 86400 AS BIGINT
+  ) <= 30;","CDM v5.4 field-level specification: table concept_ancestor has no column concept_id (its columns: ancestor_concept_id, descendant_concept_id, max_levels_of_separation, min_levels_of_separation). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_ancestor",,,,,,
+R4-A16,agent,data_quality.schema_validation,entry 6453,"Column 'concept_id' does not exist in table 'concept_relationship'. 'concept_id' is a column of concept, concept_synonym.","WITH drug1_source AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '252311' AND vocabulary_id = 'RxNorm'
+),
+drug1_mapped AS (
+  SELECT concept_id
+  FROM omop.concept_relationship
+  WHERE relationship_id = 'Maps to' AND concept_id_1 IN (SELECT concept_id FROM drug1_source)
+),
+drug1_concepts AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug1_source UNION SELECT concept_id FROM drug1_mapped)
+),
+drug2_source AS (
+  SELECT concept_id
+  FROM omop.concept
+  WHERE concept_code = '1658259' AND vocabulary_id = 'RxNorm'
+),
+drug2_mapped AS (
+  SELECT concept_id
+  FROM omop.concept_relationship
+  WHERE relationship_id = 'Maps to' AND concept_id_1 IN (SELECT concept_id FROM drug2_source)
+),
+drug2_concepts AS (
+  SELECT descendant_concept_id AS concept_id
+  FROM omop.concept_ancestor
+  WHERE ancestor_concept_id IN (SELECT concept_id FROM drug2_source UNION SELECT concept_id FROM drug2_mapped)
+)
+SELECT COUNT(DISTINCT de1.person_id) AS patient_count
+FROM omop.drug_exposure de1
+JOIN omop.drug_exposure de2 ON de1.person_id = de2.person_id
+WHERE de1.drug_concept_id IN (SELECT concept_id FROM drug1_concepts)
+  AND de2.drug_concept_id IN (SELECT concept_id FROM drug2_concepts)
+  AND CAST(
+    EXTRACT(epoch FROM (
+      CAST(GREATEST(de1.drug_exposure_start_date, de2.drug_exposure_start_date) AS TIMESTAMP) -
+      CAST(LEAST(de1.drug_exposure_start_date, de2.drug_exposure_start_date) AS TIMESTAMP)
+    )) / 86400 AS BIGINT
+  ) <= 30;","CDM v5.4 field-level specification: table concept_relationship has no column concept_id (its columns: concept_id_1, concept_id_2, invalid_reason, relationship_id, valid_end_date, valid_start_date). https://ohdsi.github.io/CommonDataModel/cdm54.html#concept_relationship",,,,,,
+R4-E01,expert,data_quality.schema_validation,QueryLibrary,Column 'start_date' does not exist in table 'drug_exposure'.,"SELECT concept_name AS drug_name, COUNT(1) AS persons FROM ( SELECT DISTINCT cohort.person_id, drug.drug_concept_id FROM ( SELECT DISTINCT person_id, drug_concept_id, from_date, to_date FROM cdm.drug_exposure INNER JOIN ( SELECT DATEFROMPARTS(2008, 01, 01) AS from_date, DATEFROMPARTS(2008, 12, 31) AS to_date ) dates ON drug_exposure_start_date BETWEEN from_date AND to_date WHERE drug_concept_id IN (1336825, 19047763) ) cohort INNER JOIN cdm.drug_exposure drug ON drug.person_id = cohort.person_id AND drug.drug_concept_id != cohort.drug_concept_id AND drug.drug_exposure_start_date >= start_date AND drug.drug_exposure_start_date <= to_date WHERE drug.drug_concept_id != 0 ) events INNER JOIN cdm.concept ON concept_id = drug_concept_id GROUP BY concept_name ORDER BY persons DESC;","CDM v5.4 field-level specification: table drug_exposure has no column start_date (its columns: days_supply, dose_unit_source_value, drug_concept_id, drug_exposure_end_date, drug_exposure_end_datetime, drug_exposure_id, drug_exposure_start_date, drug_exposure_start_datetime, drug_source_concept_id, drug_source_value, drug_type_concept_id, lot_number, person_id, provider_id, quantity, refills, route_concept_id, route_source_value, sig, stop_reason, verbatim_end_date, visit_detail_id, visit_occurrence_id). https://ohdsi.github.io/CommonDataModel/cdm54.html#drug_exposure",,,,,,
+R4-E02,expert,data_quality.schema_validation,QueryLibrary,"Column 'my_date' does not exist in any table read here (concept, concept_synonym).","SELECT DISTINCT C.concept_id AS Entity_Concept_Id, C.concept_name AS Entity_Name, C.concept_code AS Entity_Code, 'Concept' AS Entity_Type, C.concept_class_id AS Entity_concept_class_id, C.vocabulary_id AS Entity_vocabulary_id FROM cdm.concept C LEFT JOIN cdm.concept_synonym S ON C.concept_id = S.concept_id WHERE C.vocabulary_id IN ('LOINC', 'UCUM') AND C.concept_class_id IS NOT NULL AND C.standard_concept = 'S' AND LOWER(C.concept_name) LIKE LOWER('%Ability to%') AND getdate() >= C.valid_start_date AND my_date <= C.valid_end_date;",Neither the CDM v5.4 tables read here nor anything defined in the statement provide column my_date; the message lists the tables. https://ohdsi.github.io/CommonDataModel/cdm54.html,,,,,,
